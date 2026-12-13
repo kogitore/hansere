@@ -1,0 +1,12 @@
+{
+  "charts.table.label": "Label",
+  "charts.table.value": "Value",
+  "charts.table.series": "Series",
+  "charts.table.x": "X",
+  "charts.table.y": "Y",
+  "charts.table.min": "Min",
+  "charts.table.p25": "P25",
+  "charts.table.median": "Median",
+  "charts.table.p75": "P75",
+  "charts.table.max": "Max"
+}

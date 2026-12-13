@@ -1,0 +1,5 @@
+{
+  "satellite.unavailable.satelliteAccounts": "Not available for supplier accounts",
+  "satellite.unavailable.coreAccounts": "Not available for buyer accounts",
+  "satellite.company.unlinked": "No company is linked to this account"
+}

@@ -1,0 +1,6 @@
+{
+  "format.currency": "TWD",
+  "format.money": "{amount} TWD",
+  "format.etaPreviewEmpty": "預計到貨日預覽 —",
+  "format.etaPreview": "預計到貨日預覽 {earliest} – {latest}"
+}

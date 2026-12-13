@@ -1,0 +1,10 @@
+.env
+node_modules
+.venv
+dist
+__pycache__
+.pytest_cache
+.ruff_cache
+*.tsbuildinfo
+.DS_Store
+frontend/node_modules/.tmp

@@ -1,0 +1,23 @@
+{
+  "compare.title": "Compare suppliers",
+  "compare.loading": "Loading comparison",
+  "compare.empty": "No approved suppliers",
+  "compare.missing": "Product not found",
+  "compare.caption": "Supplier comparison",
+  "compare.column.supplier": "Supplier",
+  "compare.column.unitPrice": "Unit price",
+  "compare.column.landedUnitPrice": "Landed unit price",
+  "compare.column.fastestTransit": "Fastest transit",
+  "compare.column.quotedLeadTime": "Quoted lead time",
+  "compare.column.fastestDelivery": "Fastest delivery",
+  "compare.column.earliestDelivery": "Earliest delivery",
+  "compare.column.stability": "Stability",
+  "compare.column.composite": "Composite",
+  "compare.column.minOrder": "Min order qty",
+  "compare.column.history": "History",
+  "compare.table.tie_one": "{label} · {count}-way tie",
+  "compare.table.tie_other": "{label} · {count}-way tie",
+  "compare.flag.tie": "Tie",
+  "compare.flag.best": "Best",
+  "compare.legend": "Best marks the single strongest value. Tie marks values that share it."
+}

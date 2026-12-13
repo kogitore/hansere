@@ -1,0 +1,10 @@
+{
+  "notes.add": "新增註記",
+  "notes.bodyLabel": "註記",
+  "notes.counter": "{n}/4000",
+  "notes.empty": "尚無內部註記",
+  "notes.guest": "示範帳號只能閱讀註記，不能新增。",
+  "notes.hint": "只有你這一側看得到這些註記。",
+  "notes.loading": "正在載入內部註記…",
+  "notes.title": "內部註記"
+}

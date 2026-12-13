@@ -1,0 +1,10 @@
+{
+  "notes.add": "Add note",
+  "notes.bodyLabel": "Note",
+  "notes.counter": "{n}/4000",
+  "notes.empty": "No internal notes yet",
+  "notes.guest": "Demo accounts can read notes but cannot add them.",
+  "notes.hint": "Only your side can see these notes.",
+  "notes.loading": "Loading internal notes…",
+  "notes.title": "Internal notes"
+}

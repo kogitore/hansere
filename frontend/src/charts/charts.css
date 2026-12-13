@@ -1,0 +1,107 @@
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  color: var(--ink);
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.chart-axis {
+  stroke: var(--ink);
+  stroke-width: var(--stroke-hair);
+}
+
+.chart-y-label,
+.chart-x-label,
+.chart-row-label {
+  fill: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: var(--font-numeric);
+}
+
+.chart-row-label {
+  fill: var(--ink);
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: var(--stroke-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-series-0 {
+  stroke: var(--green-600);
+}
+
+.chart-series-1 {
+  stroke: var(--blue-800);
+}
+
+.chart-series-2 {
+  stroke: var(--amber-800);
+}
+
+.chart-series-3 {
+  stroke: var(--red-800);
+}
+
+.chart-series-4 {
+  stroke: var(--green-800);
+}
+
+.chart-series-5 {
+  stroke: var(--grey-800);
+}
+
+.chart-bar {
+  fill: var(--accent);
+}
+
+.chart-box {
+  fill: var(--row-hover);
+  stroke: var(--accent);
+  stroke-width: var(--stroke-thin);
+}
+
+.chart-whisker,
+.chart-median {
+  stroke: var(--ink);
+  stroke-width: var(--stroke-thin);
+  stroke-linecap: round;
+}
+
+.chart-median {
+  stroke-width: var(--stroke-strong);
+}
+
+.chart-hist {
+  fill: var(--green-800);
+}
+
+.chart-table {
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.chart-table caption {
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+  text-align: left;
+  caption-side: top;
+}

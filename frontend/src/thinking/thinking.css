@@ -1,0 +1,150 @@
+.thinking-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thinking-steps li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  animation-name: thinking-enter;
+  animation-duration: var(--motion-base);
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+  transition-property: color;
+  transition-duration: var(--motion-base);
+  transition-timing-function: var(--ease-out);
+}
+
+.thinking-steps li:nth-child(1) {
+  animation-delay: calc(var(--motion-fast) * 0);
+}
+
+.thinking-steps li:nth-child(2) {
+  animation-delay: calc(var(--motion-fast) * 1);
+}
+
+.thinking-steps li:nth-child(3) {
+  animation-delay: calc(var(--motion-fast) * 2);
+}
+
+.thinking-steps li:nth-child(4) {
+  animation-delay: calc(var(--motion-fast) * 3);
+}
+
+.thinking-steps li:nth-child(5) {
+  animation-delay: calc(var(--motion-fast) * 4);
+}
+
+.thinking-steps li:nth-child(6) {
+  animation-delay: calc(var(--motion-fast) * 5);
+}
+
+.thinking-steps li:nth-child(7) {
+  animation-delay: calc(var(--motion-fast) * 6);
+}
+
+.thinking-steps li:nth-child(8) {
+  animation-delay: calc(var(--motion-fast) * 7);
+}
+
+.thinking-steps li[data-done="true"] {
+  color: var(--accent);
+}
+
+.thinking-steps li[data-done="true"] > span[aria-hidden="true"] {
+  display: inline-block;
+  transform-origin: center;
+  animation-name: thinking-check;
+  animation-duration: var(--motion-base);
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+}
+
+.thinking-shimmer {
+  display: inline-block;
+  width: calc(var(--space-10) * 3);
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+  background-color: var(--line);
+  background-image: linear-gradient(90deg, var(--line) 0%, var(--surface) 50%, var(--line) 100%);
+  background-size: 200% 100%;
+  animation-name: thinking-shimmer;
+  animation-duration: calc(var(--motion-slow) * 4);
+  animation-timing-function: var(--ease-linear);
+  animation-iteration-count: infinite;
+}
+
+.thinking-skeleton {
+  display: block;
+  width: 100%;
+  height: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.thinking-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.thinking-reveal {
+  white-space: pre-wrap;
+}
+
+.thinking-view {
+  display: block;
+  min-width: 0;
+}
+
+@keyframes thinking-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes thinking-check {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes thinking-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-shimmer,
+  .thinking-steps li,
+  .thinking-steps li[data-done="true"] > span[aria-hidden="true"],
+  .thinking-reveal,
+  .thinking-view {
+    animation: none;
+    transition: none;
+  }
+}

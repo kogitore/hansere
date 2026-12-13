@@ -1,0 +1,19 @@
+{
+  "leadTimes.anyMethod": "Any method",
+  "leadTimes.caption": "Lead times",
+  "leadTimes.create": "Add lead time",
+  "leadTimes.days": "Days",
+  "leadTimes.delete": "Delete {supplier} {sku} {method}",
+  "leadTimes.deleteConfirm": "Delete",
+  "leadTimes.deleteDescription": "Delete the lead time for {supplier} and {product}?",
+  "leadTimes.deleteTitle": "Delete lead time",
+  "leadTimes.deleted": "Lead time deleted",
+  "leadTimes.description": "Set the lead time for this supplier, product and shipping method.",
+  "leadTimes.edit": "Edit {supplier} {sku} {method}",
+  "leadTimes.editTitle": "Edit lead time",
+  "leadTimes.empty": "No lead times",
+  "leadTimes.intro": "Lead time is set per supplier, product and shipping method; without a row the supplier default is used",
+  "leadTimes.loading": "Loading lead times",
+  "leadTimes.saved": "Lead time saved",
+  "leadTimes.title": "Lead times"
+}

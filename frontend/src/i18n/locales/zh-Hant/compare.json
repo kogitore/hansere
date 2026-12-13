@@ -1,0 +1,23 @@
+{
+  "compare.title": "比較供應商",
+  "compare.loading": "正在載入比較",
+  "compare.empty": "沒有合格供應商",
+  "compare.missing": "找不到產品",
+  "compare.caption": "供應商比較",
+  "compare.column.supplier": "供應商",
+  "compare.column.unitPrice": "單價",
+  "compare.column.landedUnitPrice": "含運單價",
+  "compare.column.fastestTransit": "最快運送",
+  "compare.column.quotedLeadTime": "報價前置時間",
+  "compare.column.fastestDelivery": "最快交貨",
+  "compare.column.earliestDelivery": "最早交貨",
+  "compare.column.stability": "穩定度",
+  "compare.column.composite": "綜合",
+  "compare.column.minOrder": "最低訂購量",
+  "compare.column.history": "歷史",
+  "compare.table.tie_one": "{label} · {count} 方並列",
+  "compare.table.tie_other": "{label} · {count} 方並列",
+  "compare.flag.tie": "並列",
+  "compare.flag.best": "最佳",
+  "compare.legend": "最佳表示唯一最強的值。並列表示多個值相同。"
+}

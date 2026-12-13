@@ -1,0 +1,6 @@
+{
+  "format.currency": "TWD",
+  "format.money": "TWD {amount}",
+  "format.etaPreviewEmpty": "ETA preview —",
+  "format.etaPreview": "ETA preview {earliest} – {latest}"
+}

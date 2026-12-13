@@ -1,0 +1,19 @@
+{
+  "leadTimes.anyMethod": "任何運送方式",
+  "leadTimes.caption": "前置時間",
+  "leadTimes.create": "新增前置時間",
+  "leadTimes.days": "天",
+  "leadTimes.delete": "刪除 {supplier} {sku} {method}",
+  "leadTimes.deleteConfirm": "刪除",
+  "leadTimes.deleteDescription": "刪除{supplier}與{product}的前置時間？",
+  "leadTimes.deleteTitle": "刪除前置時間",
+  "leadTimes.deleted": "已刪除前置時間",
+  "leadTimes.description": "設定這個供應商、產品和運送方式的前置時間。",
+  "leadTimes.edit": "編輯 {supplier} {sku} {method}",
+  "leadTimes.editTitle": "編輯前置時間",
+  "leadTimes.empty": "沒有前置時間",
+  "leadTimes.intro": "前置時間依「供應商 × 產品 × 運送方式」設定；沒有設定時用供應商預設值",
+  "leadTimes.loading": "正在載入前置時間",
+  "leadTimes.saved": "已儲存前置時間",
+  "leadTimes.title": "前置時間"
+}

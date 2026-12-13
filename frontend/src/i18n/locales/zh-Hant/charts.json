@@ -1,0 +1,12 @@
+{
+  "charts.table.label": "標籤",
+  "charts.table.value": "值",
+  "charts.table.series": "系列",
+  "charts.table.x": "X",
+  "charts.table.y": "Y",
+  "charts.table.min": "最小值",
+  "charts.table.p25": "P25",
+  "charts.table.median": "中位數",
+  "charts.table.p75": "P75",
+  "charts.table.max": "最大值"
+}
