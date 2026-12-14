@@ -1,14 +1,15 @@
 from datetime import UTC, datetime
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app import schemas
 from app.errors import ConflictError, NotFoundError
 from app.models import tables
+from app.models.enums import PurchaseOrderStatus
 from app.services.filters import active_only, apply_filters, contains_any, flag_equals, one_of
 from app.services.pagination import page, paginate_scalars
-from app.services.presenters import product_out
+from app.services.presenters import product_out, product_purchase_order_line_out
 from app.services.transactions import write_transaction
 
 
@@ -119,6 +120,78 @@ def _load_product(session: Session, product_id: int) -> tables.Product | None:
         .where(tables.Product.id == product_id)
         .options(joinedload(tables.Product.default_supplier))
     )
+
+
+def list_product_purchase_order_lines(
+    session: Session,
+    product_id: int,
+    status: list[PurchaseOrderStatus] | None,
+    open_only: bool,
+    limit: int,
+    offset: int,
+) -> schemas.Page[schemas.ProductPurchaseOrderLine]:
+    if _load_product(session, product_id) is None:
+        raise NotFoundError("product not found")
+    line = tables.PurchaseOrderLine
+    order = tables.PurchaseOrder
+    statement = (
+        select(line)
+        .join(order, order.id == line.purchase_order_id)
+        .where(line.product_id == product_id)
+    )
+    open_status = (
+        [PurchaseOrderStatus.SUBMITTED, PurchaseOrderStatus.PARTIALLY_RECEIVED]
+        if open_only
+        else None
+    )
+    remaining = (line.quantity_ordered - line.quantity_received > 0) if open_only else None
+    statement = apply_filters(
+        statement,
+        [
+            one_of(order.status, status),
+            one_of(order.status, open_status),
+            remaining,
+        ],
+    )
+    rows, total = paginate_scalars(
+        session,
+        statement,
+        limit=limit,
+        offset=offset,
+        order_by=(order.order_date.desc(), order.id.desc(), line.line_no.asc()),
+    )
+    loaded = _orders_for_lines(session, rows)
+    return page(
+        [
+            product_purchase_order_line_out(
+                loaded[row.purchase_order_id],
+                next(item for item in loaded[row.purchase_order_id].lines if item.id == row.id),
+            )
+            for row in rows
+        ],
+        total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def _orders_for_lines(
+    session: Session,
+    rows: list[tables.PurchaseOrderLine],
+) -> dict[int, tables.PurchaseOrder]:
+    if not rows:
+        return {}
+    loaded = session.scalars(
+        select(tables.PurchaseOrder)
+        .where(tables.PurchaseOrder.id.in_([row.purchase_order_id for row in rows]))
+        .options(
+            joinedload(tables.PurchaseOrder.supplier),
+            joinedload(tables.PurchaseOrder.warehouse),
+            joinedload(tables.PurchaseOrder.shipping_method),
+            selectinload(tables.PurchaseOrder.lines).joinedload(tables.PurchaseOrderLine.product),
+        )
+    ).unique()
+    return {item.id: item for item in loaded}
 
 
 def _supplier_or_none(session: Session, supplier_id: int | None) -> tables.Supplier | None:

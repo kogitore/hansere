@@ -29,6 +29,7 @@ def list_nonconformances(
     user: Annotated[object, Depends(current_user)],
     status: Annotated[list[NonconformanceStatus] | None, Query()] = None,
     supplier_id: Ids = None,
+    product_id: Ids = None,
     limit: Limit = 20,
     offset: Offset = 0,
     session: Session = Depends(get_session),
@@ -38,6 +39,7 @@ def list_nonconformances(
         user,
         status,
         supplier_id,
+        product_id,
         limit,
         offset,
     )

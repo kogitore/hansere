@@ -2,6 +2,7 @@ import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Switch } from '@ui-sdk/react/switch'
 import { useState } from 'react'
+import { ProductLink } from '../components/ProductLink.tsx'
 import {
   client,
   type ApprovedSupplier,
@@ -167,7 +168,7 @@ export function ApprovedSuppliersPage() {
               <tbody>
                 {list.map((row) => (
                   <tr key={row.id}>
-                    <td>{row.product_sku}</td>
+                    <td><ProductLink productId={row.product_id}>{row.product_sku}</ProductLink></td>
                     <td>{row.supplier_name}</td>
                     <td>
                       <Money value={row.unit_price} />

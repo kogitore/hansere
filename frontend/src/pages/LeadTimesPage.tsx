@@ -1,5 +1,6 @@
 import { Button } from '@ui-sdk/react/button'
 import { useState } from 'react'
+import { ProductLink } from '../components/ProductLink.tsx'
 import {
   client,
   type ErrorResponse,
@@ -121,7 +122,11 @@ export function LeadTimesPage() {
                   return (
                     <tr key={row.id}>
                       <td>{row.supplier_name}</td>
-                      <td>{t('common.codeName', { code: row.product_sku, name: row.product_name })}</td>
+                      <td>
+                        <ProductLink productId={row.product_id}>
+                          {t('common.codeName', { code: row.product_sku, name: row.product_name })}
+                        </ProductLink>
+                      </td>
                       <td>{method}</td>
                       <td>{row.lead_time_days}</td>
                       {core ? (

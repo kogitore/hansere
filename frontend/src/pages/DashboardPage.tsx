@@ -9,6 +9,7 @@ import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { formatDateTime, formatQuantity, formatSignedQuantity, textOrDash } from '../components/format.ts'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { ProductLink } from '../components/ProductLink.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { t } from '../i18n/runtime.ts'
 import {
@@ -172,7 +173,7 @@ export function DashboardPage() {
                   {rows.map((movement) => (
                     <tr key={movement.id}>
                       <td>{formatDateTime(movement.created_at)}</td>
-                      <td>{movement.sku}</td>
+                      <td><ProductLink productId={movement.product_id}>{movement.sku}</ProductLink></td>
                       <td>{movement.warehouse_code}</td>
                       <td>
                         <MovementBadge type={movement.movement_type} />

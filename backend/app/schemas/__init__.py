@@ -750,6 +750,28 @@ class PurchaseOrder(PurchaseOrderSummary):
     shipments: list[ShipmentSummary]
 
 
+class ProductPurchaseOrderLine(APIModel):
+    purchase_order_id: int
+    po_number: str
+    status: PurchaseOrderStatus
+    supplier_id: int
+    supplier_name: str
+    warehouse_id: int
+    warehouse_code: str
+    order_date: date
+    need_by_date: date | None
+    line_id: int
+    line_no: int
+    quantity_ordered: int
+    quantity_received: int
+    quantity_remaining: int
+    quantity_in_transit: int
+    unit_cost: Money
+    promised_date: date | None
+    eta_earliest_date: date | None
+    eta_latest_date: date | None
+
+
 class InventoryItem(APIModel):
     product_id: int
     sku: str
@@ -799,6 +821,7 @@ class ChangeRequest(APIModel):
     supplier_id: int
     supplier_name: str
     purchase_order_line_id: int
+    product_id: int
     product_sku: str
     field: ChangeField
     old_value: str
@@ -834,6 +857,7 @@ class Nonconformance(APIModel):
     po_number: str
     supplier_id: int
     supplier_name: str
+    product_id: int
     product_sku: str
     quantity: int
     reason: str
@@ -1116,6 +1140,7 @@ __all__ = [
     "OpenPoAgingOrder",
     "Product",
     "ProductCreate",
+    "ProductPurchaseOrderLine",
     "ProductUpdate",
     "PromiseConfirmation",
     "RawValue",

@@ -2,6 +2,7 @@ import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { useState } from 'react'
+import { ProductLink } from '../components/ProductLink.tsx'
 import {
   client,
   type ErrorResponse,
@@ -127,7 +128,7 @@ export function NonconformancesPage() {
                   <tr key={row.id}>
                     <td>{row.ncr_number}</td>
                     <td>{row.supplier_name}</td>
-                    <td>{row.product_sku}</td>
+                    <td><ProductLink productId={row.product_id}>{row.product_sku}</ProductLink></td>
                     <td>{formatQuantity(row.quantity)}</td>
                     <td>{t(statusKey[row.status])}</td>
                     <td>{row.reason}</td>

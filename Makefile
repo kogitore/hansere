@@ -1,7 +1,8 @@
 SHELL := /bin/bash
 .PHONY: setup dev
 
-export PATH := /opt/homebrew/opt/postgresql@17/bin:/opt/homebrew/bin:$(PATH)
+PG_BIN ?= /opt/homebrew/opt/postgresql@17/bin
+export PATH := $(PG_BIN):/opt/homebrew/bin:$(PATH)
 export UV_PYTHON_DOWNLOADS := never
 
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))

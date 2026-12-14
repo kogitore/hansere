@@ -27,6 +27,7 @@ const ProductComparePage = lazyPage(() =>
   import('../pages/ProductComparePage.tsx').then((module) => module.ProductComparePage),
 )
 const ProductsPage = lazyPage(() => import('../pages/ProductsPage.tsx').then((module) => module.ProductsPage))
+const ProductDetailPage = lazyPage(() => import('../pages/ProductDetailPage.tsx').then((module) => module.ProductDetailPage))
 const NewPurchaseOrderPage = lazyPage(() =>
   import('../pages/NewPurchaseOrderPage.tsx').then((module) => module.NewPurchaseOrderPage),
 )
@@ -120,6 +121,7 @@ export function routes(): RouteObject[] {
                 { path: 'suppliers', element: <CoreOnly><SuppliersPage /></CoreOnly> },
                 { path: 'products', element: <CoreOnly><ProductsPage /></CoreOnly> },
                 { path: 'products/:id/compare', element: <CoreOnly><ProductComparePage /></CoreOnly> },
+                { path: 'products/:id', element: <CoreOnly><ProductDetailPage /></CoreOnly> },
                 { path: 'purchase-orders', element: <PurchaseOrdersPage /> },
                 { path: 'purchase-orders/new', element: <CoreOnly><NewPurchaseOrderPage /></CoreOnly> },
                 { path: 'purchase-orders/:id', element: <PurchaseOrderDetailPage /> },

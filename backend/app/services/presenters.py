@@ -73,6 +73,40 @@ def purchase_order_line_out(
     )
 
 
+def product_purchase_order_line_out(
+    po: tables.PurchaseOrder,
+    line: tables.PurchaseOrderLine,
+) -> schemas.ProductPurchaseOrderLine:
+    shipments = _shipments_for(po)
+    rendered = purchase_order_line_out(
+        po,
+        line,
+        _in_transit_by_line(shipments).get(line.id, 0),
+        shipments,
+    )
+    return schemas.ProductPurchaseOrderLine(
+        purchase_order_id=po.id,
+        po_number=po.po_number,
+        status=po.status,
+        supplier_id=po.supplier_id,
+        supplier_name=po.supplier.name,
+        warehouse_id=po.warehouse_id,
+        warehouse_code=po.warehouse.code,
+        order_date=po.order_date,
+        need_by_date=po.need_by_date,
+        line_id=rendered.id,
+        line_no=rendered.line_no,
+        quantity_ordered=rendered.quantity_ordered,
+        quantity_received=rendered.quantity_received,
+        quantity_remaining=rendered.quantity_remaining,
+        quantity_in_transit=rendered.quantity_in_transit,
+        unit_cost=rendered.unit_cost,
+        promised_date=rendered.promised_date,
+        eta_earliest_date=rendered.eta_earliest_date,
+        eta_latest_date=rendered.eta_latest_date,
+    )
+
+
 def purchase_order_summary_out(po: tables.PurchaseOrder) -> schemas.PurchaseOrderSummary:
     total_amount = sum(
         (line.unit_cost * line.quantity_ordered for line in po.lines),
@@ -331,6 +365,7 @@ def change_request_out(row: tables.PoChangeRequest) -> schemas.ChangeRequest:
         supplier_id=po.supplier_id,
         supplier_name=po.supplier.name,
         purchase_order_line_id=row.purchase_order_line_id,
+        product_id=line.product_id,
         product_sku=line.product.sku,
         field=row.field,
         old_value=row.old_value,
@@ -360,6 +395,7 @@ def nonconformance_out(row: tables.Nonconformance) -> schemas.Nonconformance:
         po_number=receipt.purchase_order.po_number,
         supplier_id=row.supplier_id,
         supplier_name=row.supplier.name,
+        product_id=receipt_line.product_id,
         product_sku=receipt_line.product.sku,
         quantity=row.quantity,
         reason=row.reason,

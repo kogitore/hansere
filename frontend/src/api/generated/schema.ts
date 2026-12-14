@@ -158,6 +158,23 @@ export interface paths {
         patch: operations["update_product"];
         trace?: never;
     };
+    "/api/products/{product_id}/purchase-order-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        
+        get: operations["list_product_purchase_order_lines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warehouses": {
         parameters: {
             query?: never;
@@ -1113,6 +1130,8 @@ export interface components {
             
             purchase_order_line_id: number;
             
+            product_id: number;
+            
             product_sku: string;
             field: components["schemas"]["ChangeField"];
             
@@ -1529,6 +1548,8 @@ export interface components {
             
             supplier_name: string;
             
+            product_id: number;
+            
             product_sku: string;
             
             quantity: number;
@@ -1704,6 +1725,17 @@ export interface components {
             offset: number;
         };
         
+        Page_ProductPurchaseOrderLine_: {
+            
+            items: components["schemas"]["ProductPurchaseOrderLine"][];
+            
+            total: number;
+            
+            limit: number;
+            
+            offset: number;
+        };
+        
         Page_Product_: {
             
             items: components["schemas"]["Product"][];
@@ -1861,6 +1893,46 @@ export interface components {
             reorder_point: number;
             
             default_supplier_id?: number | null;
+        };
+        
+        ProductPurchaseOrderLine: {
+            
+            purchase_order_id: number;
+            
+            po_number: string;
+            status: components["schemas"]["PurchaseOrderStatus"];
+            
+            supplier_id: number;
+            
+            supplier_name: string;
+            
+            warehouse_id: number;
+            
+            warehouse_code: string;
+            
+            order_date: string;
+            
+            need_by_date: string | null;
+            
+            line_id: number;
+            
+            line_no: number;
+            
+            quantity_ordered: number;
+            
+            quantity_received: number;
+            
+            quantity_remaining: number;
+            
+            quantity_in_transit: number;
+            
+            unit_cost: string;
+            
+            promised_date: string | null;
+            
+            eta_earliest_date: string | null;
+            
+            eta_latest_date: string | null;
         };
         
         ProductUpdate: {
@@ -3172,6 +3244,69 @@ export interface operations {
             };
             
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_product_purchase_order_lines: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PurchaseOrderStatus"][] | null;
+                open_only?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProductPurchaseOrderLine_"];
+                };
+            };
+            
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5026,6 +5161,7 @@ export interface operations {
             query?: {
                 status?: components["schemas"]["NonconformanceStatus"][] | null;
                 supplier_id?: number[] | null;
+                product_id?: number[] | null;
                 limit?: number;
                 offset?: number;
             };

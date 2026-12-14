@@ -1,13 +1,20 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.params import Flag, Ids, Limit, Offset
 from app.api.responses import ERROR_401, ERROR_403, ERROR_404, ERROR_404_409
 from app.auth import require_core
 from app.db import get_session
-from app.schemas import Page, Product, ProductCreate, ProductUpdate
+from app.schemas import (
+    Page,
+    Product,
+    ProductCreate,
+    ProductPurchaseOrderLine,
+    ProductUpdate,
+    PurchaseOrderStatus,
+)
 from app.services import products
 
 router = APIRouter(prefix="/products", tags=["products"])
@@ -67,6 +74,31 @@ def get_product(
     session: Session = Depends(get_session),
 ) -> Product:
     return products.get_product(session, product_id)
+
+
+@router.get(
+    "/{product_id}/purchase-order-lines",
+    operation_id="list_product_purchase_order_lines",
+    response_model=Page[ProductPurchaseOrderLine],
+    responses={**ERROR_401, **ERROR_403, **ERROR_404},
+)
+def list_product_purchase_order_lines(
+    product_id: int,
+    _user: Annotated[object, Depends(require_core)],
+    status: Annotated[list[PurchaseOrderStatus] | None, Query()] = None,
+    open_only: bool = False,
+    limit: Limit = 20,
+    offset: Offset = 0,
+    session: Session = Depends(get_session),
+) -> Page[ProductPurchaseOrderLine]:
+    return products.list_product_purchase_order_lines(
+        session,
+        product_id,
+        status,
+        open_only,
+        limit,
+        offset,
+    )
 
 
 @router.patch(

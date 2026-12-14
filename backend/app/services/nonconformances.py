@@ -8,7 +8,7 @@ from app.errors import ConflictError, ForbiddenError, NotFoundError
 from app.models import tables
 from app.models.enums import NonconformanceStatus
 from app.services.access import is_satellite, scoped_supplier_id
-from app.services.filters import apply_filters, one_of
+from app.services.filters import apply_filters, one_of, related_in
 from app.services.numbering import format_ncr_number, temporary_document_number
 from app.services.pagination import page, paginate_scalars
 from app.services.presenters import nonconformance_out
@@ -30,6 +30,7 @@ def list_nonconformances(
     user: tables.User,
     status: list[schemas.NonconformanceStatus] | None,
     supplier_id: list[int] | None,
+    product_id: list[int] | None,
     limit: int,
     offset: int,
 ) -> schemas.Page[schemas.Nonconformance]:
@@ -42,6 +43,11 @@ def list_nonconformances(
         [
             one_of(tables.Nonconformance.status, status),
             one_of(tables.Nonconformance.supplier_id, supplier_id),
+            related_in(
+                tables.Nonconformance.goods_receipt_line.has,
+                tables.GoodsReceiptLine.product_id,
+                product_id,
+            ),
         ],
     )
     rows, total = paginate_scalars(

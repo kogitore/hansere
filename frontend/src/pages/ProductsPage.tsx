@@ -4,6 +4,7 @@ import { AppSwitch } from '../components/AppSwitch.tsx'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { ProductLink } from '../components/ProductLink.tsx'
 import { client, type ErrorResponse, type Product, type ProductCreate, type ProductUpdate, type Supplier } from '../api/client.ts'
 import { fetchAllPages } from '../api/pages.ts'
 import { useApi } from '../components/apiQuery.ts'
@@ -22,7 +23,7 @@ import { PageHeader } from '../components/PageHeader.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { ThinkingGate, productListSteps } from '../thinking/index.ts'
 
-type DialogMode = { kind: 'new' } | { kind: 'edit'; product: Product }
+export type DialogMode = { kind: 'new' } | { kind: 'edit'; product: Product }
 
 export function ProductsPage() {
   const { t, fmt } = useI18n()
@@ -127,7 +128,7 @@ export function ProductsPage() {
               <tbody>
                 {rows.map((product) => (
                   <tr key={product.id}>
-                    <td>{product.sku}</td>
+                    <td><ProductLink productId={product.id}>{product.sku}</ProductLink></td>
                     <td>{product.name}</td>
                     <td>{product.uom}</td>
                     <td>
@@ -175,7 +176,7 @@ export function ProductsPage() {
   )
 }
 
-function ProductDialog({
+export function ProductDialog({
   mode,
   suppliers,
   onOpenChange,

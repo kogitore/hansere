@@ -6,6 +6,7 @@ import { DataTable } from '../components/DataTable.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { Money } from '../components/Money.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { ProductLink } from '../components/ProductLink.tsx'
 import { QueryGate } from '../components/QueryGate.tsx'
 import type { MessageKey } from '../i18n/catalog.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
@@ -139,8 +140,8 @@ export function ProductComparePage() {
         {(data) => (
           <>
             <div className="compare-heading">
-              <p>{data.product_sku}</p>
-              <p>{data.product_name}</p>
+              <ProductLink productId={productId}>{data.product_sku}</ProductLink>
+              <ProductLink productId={productId}>{data.product_name}</ProductLink>
             </div>
             <ComparisonBody comparison={data} />
           </>

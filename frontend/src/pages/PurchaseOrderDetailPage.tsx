@@ -4,6 +4,7 @@ import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
+import { ProductLink } from '../components/ProductLink.tsx'
 import {
   client,
   type ChangeDecision,
@@ -335,8 +336,8 @@ export function PurchaseOrderDetailPage() {
             <tbody>
               {order.lines.map((line) => (
                 <tr key={line.id}>
-                  <td>{line.product_sku}</td>
-                  <td>{line.product_name}</td>
+                  <td><ProductLink productId={line.product_id}>{line.product_sku}</ProductLink></td>
+                  <td><ProductLink productId={line.product_id}>{line.product_name}</ProductLink></td>
                   <td>{formatQuantity(line.quantity_ordered)}</td>
                   <td>{formatQuantity(line.quantity_received)}</td>
                   <td>{formatQuantity(line.quantity_remaining)}</td>

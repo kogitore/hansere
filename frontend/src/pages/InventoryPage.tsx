@@ -12,6 +12,7 @@ import { formatDateTime, formatQuantity, formatSignedQuantity, textOrDash } from
 import { bindFilters, flagSelected, idOptions, itemState, labelledOptions, numberParams, picked, useListQuery } from '../components/listQuery.ts'
 import { ListPager } from '../components/Pagination.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { ProductLink } from '../components/ProductLink.tsx'
 import type { MessageKey } from '../i18n/catalog.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { ThinkingGate, inventoryMovementSteps, inventoryStockSteps } from '../thinking/index.ts'
@@ -156,8 +157,8 @@ export function InventoryPage() {
                   <tbody>
                     {list.map((row) => (
                       <tr key={`${row.product_id}-${row.warehouse_id}`}>
-                        <td>{row.sku}</td>
-                        <td>{row.product_name}</td>
+                        <td><ProductLink productId={row.product_id}>{row.sku}</ProductLink></td>
+                        <td><ProductLink productId={row.product_id}>{row.product_name}</ProductLink></td>
                         <td>{row.warehouse_code}</td>
                         <td>{formatQuantity(row.quantity_on_hand)}</td>
                         <td>{formatQuantity(row.quantity_on_order)}</td>
@@ -217,7 +218,7 @@ export function InventoryPage() {
                         {list.map((movement) => (
                           <tr key={movement.id}>
                             <td>{formatDateTime(movement.created_at)}</td>
-                            <td>{movement.sku}</td>
+                            <td><ProductLink productId={movement.product_id}>{movement.sku}</ProductLink></td>
                             <td>{movement.warehouse_code}</td>
                             <td>
                               <MovementBadge type={movement.movement_type} />
