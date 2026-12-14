@@ -40,8 +40,6 @@
   "products.detail.suppliers": "Suppliers",
   "products.detail.approvedLoading": "Loading approved suppliers",
   "products.detail.approvedEmpty": "No approved suppliers",
-  "products.detail.leadLoading": "Loading lead times",
-  "products.detail.leadEmpty": "No lead times",
   "products.detail.ncrLoading": "Loading non-conformances",
   "products.detail.ncrEmpty": "No non-conformances"
 }

@@ -7,7 +7,6 @@ import {
   type ApprovedSupplier,
   type InventoryItem,
   type InventoryMovement,
-  type LeadTime,
   type Nonconformance,
   type Supplier,
   type components,
@@ -36,7 +35,7 @@ function windowFor(page: number, size: PageSize) {
 }
 
 export function ProductDetailPage() {
-  const { t } = useI18n()
+  const { t, tn } = useI18n()
   const params = useParams()
   const parsed = Number(params.id)
   const productId = Number.isInteger(parsed) && parsed > 0 ? parsed : 0
@@ -92,10 +91,6 @@ export function ProductDetailPage() {
         signal,
       }),
     [productId, approvedPage, approvedSize],
-  )
-  const leadTimes = useApi(
-    (signal) => client.GET('/api/lead-times', { params: { query: { product_id: productId } }, signal }),
-    [productId],
   )
   const nonconformances = useApi(
     (signal) =>
@@ -352,20 +347,22 @@ export function ProductDetailPage() {
                   <thead>
                     <tr>
                       <th scope="col">{t('suppliers.approved.supplier')}</th>
-                      <th scope="col">{t('suppliers.approved.unitPrice')}</th>
-                      <th scope="col">{t('suppliers.approved.leadTime')}</th>
-                      <th scope="col">{t('suppliers.approved.moq')}</th>
+                      <th scope="col">{t('suppliers.approved.shippingMethod')}</th>
+                      <th scope="col" className="cell-num">{t('suppliers.approved.unitPrice')}</th>
+                      <th scope="col" className="cell-num">{t('suppliers.approved.leadTime')}</th>
+                      <th scope="col" className="cell-num">{t('suppliers.approved.moq')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {page.items.map((row) => (
                       <tr key={row.id}>
                         <td>{row.supplier_name}</td>
-                        <td>
+                        <td>{textOrDash(row.shipping_method_name)}</td>
+                        <td className="cell-num">
                           <Money value={row.unit_price} />
                         </td>
-                        <td>{formatQuantity(row.lead_time_days)}</td>
-                        <td>{formatQuantity(row.min_order_qty)}</td>
+                        <td className="cell-num">{tn('suppliers.list.leadTimeDays', row.lead_time_days)}</td>
+                        <td className="cell-num">{formatQuantity(row.min_order_qty)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -383,32 +380,6 @@ export function ProductDetailPage() {
                   }}
                 />
               </>
-            )
-          }
-        </QueryGate>
-        <QueryGate query={leadTimes} loading={t('products.detail.leadLoading')}>
-          {(rows: LeadTime[]) =>
-            rows.length === 0 ? (
-              <EmptyState title={t('products.detail.leadEmpty')} />
-            ) : (
-              <DataTable caption={t('leadTimes.caption')}>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('suppliers.approved.supplier')}</th>
-                    <th scope="col">{t('suppliers.approved.shippingMethod')}</th>
-                    <th scope="col">{t('leadTimes.days')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id}>
-                      <td>{row.supplier_name}</td>
-                      <td>{textOrDash(row.shipping_method_name)}</td>
-                      <td>{formatQuantity(row.lead_time_days)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
             )
           }
         </QueryGate>

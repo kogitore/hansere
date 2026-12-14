@@ -40,8 +40,6 @@
   "products.detail.suppliers": "供應商",
   "products.detail.approvedLoading": "正在載入合格供應商",
   "products.detail.approvedEmpty": "沒有合格供應商",
-  "products.detail.leadLoading": "正在載入交期",
-  "products.detail.leadEmpty": "沒有交期",
   "products.detail.ncrLoading": "正在載入不合格",
   "products.detail.ncrEmpty": "沒有不合格"
 }
