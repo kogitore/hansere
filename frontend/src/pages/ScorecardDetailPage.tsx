@@ -98,10 +98,11 @@ export function ScorecardDetailPage() {
 
   return (
     <div className="page-stack">
-      <PageHeader title={card.data?.supplier_name ?? t('scorecards.detail.fallback')} />
-      <div className="toolbar">
-        <Button onClick={() => card.reload()}>{t('scorecards.list.recompute')}</Button>
-      </div>
+      <PageHeader
+        title={card.data?.supplier_name ?? t('scorecards.detail.fallback')}
+        back={{ label: t('scorecards.list.title'), to: '/scorecards' }}
+        actions={<Button onClick={() => card.reload()}>{t('scorecards.list.recompute')}</Button>}
+      />
       {thinking.steps.length > 0 ? <ThinkingSteps steps={thinking.steps} /> : null}
       <QueryGate query={card} loading={t('scorecards.detail.loading')}>
         {(row) => <ScorecardFacts card={row} showRank showName={false} />}

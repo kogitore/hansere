@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { client, type InventoryItem } from '../api/client.ts'
+import { Link } from 'react-router'
+import { client } from '../api/client.ts'
 import { useApi, type ApiState } from '../components/apiQuery.ts'
 import { itemState } from '../components/listQuery.ts'
 import { MovementBadge } from '../components/badges.tsx'
@@ -10,8 +11,8 @@ import { formatDateTime, formatQuantity, formatSignedQuantity, textOrDash } from
 import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { ProductLink } from '../components/ProductLink.tsx'
+import type { PluralKey } from '../i18n/catalog.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
-import { t } from '../i18n/runtime.ts'
 import {
   Reveal,
   ThinkingPlaceholder,
@@ -22,6 +23,9 @@ import {
 } from '../thinking/index.ts'
 
 const previewLimit = 5
+const openOrdersPath = '/purchase-orders?status=submitted&status=partially_received'
+const draftOrdersPath = '/purchase-orders?status=draft'
+const belowReorderPath = '/inventory?stock_below_reorder=true'
 
 export function DashboardPage() {
   const { t: translate, fmt } = useI18n()
@@ -58,6 +62,7 @@ export function DashboardPage() {
     [],
   )
   const openRows = itemState(openOrders)
+  const draftRows = itemState(draftOrders)
   const belowRows = itemState(below)
   const receiptRows = itemState(receipts)
   const movementRows = itemState(movements)
@@ -81,39 +86,87 @@ export function DashboardPage() {
       <PageHeader title={translate('dashboard.title')} />
       {staged.steps.length > 0 ? <ThinkingSteps steps={staged.steps} /> : null}
       <div className="card-grid">
-        <Metric
-          label={translate('dashboard.openOrders')}
-          value={openOrders.status === 'ready' && openOrders.data !== null ? fmt.quantity(openOrders.data.total) : null}
-          query={openRows}
-          loading={translate('dashboard.openLoading')}
-          note={translate('dashboard.openNote')}
-          hold={hold}
-        />
-        <Metric
-          label={translate('dashboard.draftOrders')}
-          value={draftOrders.status === 'ready' && draftOrders.data !== null ? fmt.quantity(draftOrders.data.total) : null}
-          query={itemState(draftOrders)}
-          loading={translate('dashboard.draftLoading')}
-          note={translate('dashboard.draftNote')}
-          hold={hold}
-        />
-        <section className="card" aria-label={translate('dashboard.belowReorder')}>
+        <section className="card" aria-label={translate('dashboard.purchaseOrders')}>
+          <h2>{translate('dashboard.purchaseOrders')}</h2>
+          <div className="count-pair">
+            <div className="count-block">
+              <h3>{translate('dashboard.openLabel')}</h3>
+              <CardBody query={openRows} loading={translate('dashboard.openLoading')} hold={hold}>
+                {() => (
+                  <>
+                    <CountLink
+                      to={openOrdersPath}
+                      total={openOrders.data?.total ?? 0}
+                      nameKey="dashboard.openLink"
+                    />
+                    <p className="card-note">{translate('dashboard.openNote')}</p>
+                  </>
+                )}
+              </CardBody>
+            </div>
+            <div className="count-block">
+              <h3>{translate('dashboard.draftLabel')}</h3>
+              <CardBody query={draftRows} loading={translate('dashboard.draftLoading')} hold={hold}>
+                {() => (
+                  <>
+                    <CountLink
+                      to={draftOrdersPath}
+                      total={draftOrders.data?.total ?? 0}
+                      nameKey="dashboard.draftLink"
+                    />
+                    <p className="card-note">{translate('dashboard.draftNote')}</p>
+                  </>
+                )}
+              </CardBody>
+            </div>
+          </div>
+        </section>
+        <section className="card card-wide" aria-label={translate('dashboard.belowReorder')}>
           <h2>{translate('dashboard.belowReorder')}</h2>
           <CardBody query={belowRows} loading={translate('dashboard.belowLoading')} hold={hold}>
-            {(rows) => (
-              <>
-                <p className="metric">{fmt.quantity(below.data?.total ?? 0)}</p>
-                <p className="card-note">{translate('dashboard.belowNote')}</p>
-                {rows.length === 0 ? <p className="muted">{translate('dashboard.belowEmpty')}</p> : null}
-                {rows.length > 0 ? (
-                  <ul className="reorder-list">
-                    {rows.map((item) => (
-                      <li key={`${item.product_id}-${item.warehouse_id}`}>{reorderLine(item)}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </>
-            )}
+            {(rows) => {
+              const total = below.data?.total ?? 0
+              return (
+                <>
+                  <CountLink
+                    to={belowReorderPath}
+                    total={total}
+                    nameKey="dashboard.belowLink"
+                  />
+                  <p className="card-note">{translate('dashboard.belowNote')}</p>
+                  {rows.length === 0 ? <p className="muted">{translate('dashboard.belowEmpty')}</p> : null}
+                  {rows.length > 0 ? (
+                    <>
+                      <DataTable dense caption={translate('dashboard.belowCaption')}>
+                        <thead>
+                          <tr>
+                            <th scope="col">{translate('dashboard.columnSku')}</th>
+                            <th scope="col">{translate('dashboard.columnProduct')}</th>
+                            <th scope="col">{translate('dashboard.columnWarehouse')}</th>
+                            <th scope="col" className="cell-num">{translate('dashboard.columnOnHand')}</th>
+                            <th scope="col" className="cell-num">{translate('dashboard.columnReorderPoint')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map((item) => (
+                            <tr key={`${item.product_id}-${item.warehouse_id}`}>
+                              <td className="nowrap"><ProductLink productId={item.product_id}>{item.sku}</ProductLink></td>
+                              <td className="cell-truncate" title={item.product_name}>{item.product_name}</td>
+                              <td className="nowrap">{item.warehouse_code}</td>
+                              <td className="cell-num">{formatQuantity(item.quantity_on_hand)}</td>
+                              <td className="cell-num">{formatQuantity(item.reorder_point)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </DataTable>
+                      <p className="card-more">
+                        <Link to={belowReorderPath}>{translate('dashboard.viewAll', { total: fmt.quantity(total) })}</Link>
+                      </p>
+                    </>
+                  ) : null}
+                </>
+              )
+            }}
           </CardBody>
         </section>
       </div>
@@ -137,8 +190,8 @@ export function DashboardPage() {
                 <tbody>
                   {rows.map((receipt) => (
                     <tr key={receipt.id}>
-                      <td>{receipt.receipt_number}</td>
-                      <td>{receipt.po_number}</td>
+                      <td className="nowrap">{receipt.receipt_number}</td>
+                      <td className="nowrap"><Link to={`/purchase-orders/${receipt.purchase_order_id}`}>{receipt.po_number}</Link></td>
                       <td>{receipt.received_by}</td>
                       <td>{formatQuantity(receipt.total_quantity)}</td>
                       <td>{formatDateTime(receipt.received_at)}</td>
@@ -193,43 +246,15 @@ export function DashboardPage() {
   )
 }
 
-function reorderLine(item: InventoryItem): string {
-  return t('dashboard.reorderLine', {
-    sku: item.sku,
-    product: item.product_name,
-    warehouse: item.warehouse_code,
-    onHand: formatQuantity(item.quantity_on_hand),
-    reorder: formatQuantity(item.reorder_point),
-  })
-}
-
-function Metric({
-  label,
-  value,
-  note,
-  query,
-  loading,
-  hold,
-}: {
-  label: string
-  value: string | null
-  note: string
-  query: ApiState<unknown>
-  loading: string
-  hold: boolean
-}) {
+function CountLink({ to, total, nameKey }: { to: string; total: number; nameKey: PluralKey }) {
+  const { tn, fmt } = useI18n()
+  const formatted = fmt.quantity(total)
   return (
-    <section className="card" aria-label={label}>
-      <h2>{label}</h2>
-      <CardBody query={query} loading={loading} hold={hold}>
-        {() => (
-          <>
-            <p className="metric">{value}</p>
-            <p className="card-note">{note}</p>
-          </>
-        )}
-      </CardBody>
-    </section>
+    <p className="metric">
+      <Link to={to} aria-label={tn(nameKey, total, { total: formatted })}>
+        {formatted}
+      </Link>
+    </p>
   )
 }
 

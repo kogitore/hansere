@@ -123,24 +123,26 @@ export function LeadTimesPage() {
                     <tr key={row.id}>
                       <td>{row.supplier_name}</td>
                       <td>
-                        <ProductLink productId={row.product_id}>
-                          {t('common.codeName', { code: row.product_sku, name: row.product_name })}
-                        </ProductLink>
+                        <ProductLink productId={row.product_id}>{row.product_sku}</ProductLink> {row.product_name}
                       </td>
                       <td>{method}</td>
                       <td>{row.lead_time_days}</td>
                       {core ? (
                         <td className="row-actions">
-                          <Button onClick={() => setDialog({ kind: 'edit', row })}>
-                            {t('leadTimes.edit', { supplier: row.supplier_name, sku: row.product_sku, method })}
+                          <Button
+                            aria-label={t('leadTimes.edit', { supplier: row.supplier_name, sku: row.product_sku, method })}
+                            onClick={() => setDialog({ kind: 'edit', row })}
+                          >
+                            {t('common.edit')}
                           </Button>
                           <Button
+                            aria-label={t('leadTimes.delete', { supplier: row.supplier_name, sku: row.product_sku, method })}
                             onClick={() => {
                               setDeleteError(null)
                               setPending(row)
                             }}
                           >
-                            {t('leadTimes.delete', { supplier: row.supplier_name, sku: row.product_sku, method })}
+                            {t('common.delete')}
                           </Button>
                         </td>
                       ) : null}

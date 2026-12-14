@@ -8,7 +8,7 @@ import { client, type CurrentUser, type DemoAccountOption, type UserRole } from 
 import { useAuth } from '../app/AuthProvider.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { toErrorResponse } from '../components/errors.ts'
-import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx'
+import { LanguageMenu } from '../components/LanguageSwitcher.tsx'
 import type { MessageKey } from '../i18n/catalog.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { ThinkingSteps, loginSteps, thinkingEnabled, useThinking } from '../thinking/index.ts'
@@ -116,7 +116,7 @@ export function LoginPage() {
   return (
     <div className="login-screen">
       <div className="login-card">
-        <LanguageSwitcher />
+        <LanguageMenu />
         <form
           style={{ display: 'contents' }}
           noValidate

@@ -1,11 +1,13 @@
 import { Button } from '@ui-sdk/react/button'
-import { useEffect, useRef, useState } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router'
-import { client } from '../api/client.ts'
-import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router'
+import { AppSwitch } from '../components/AppSwitch.tsx'
+import { LanguageRadioGroup } from '../components/LanguageSwitcher.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
-import { useAuth, useCurrentUser } from './AuthProvider.tsx'
-import { navTree, showSectionLabel, type NavItem, type NavSection } from './navTree.ts'
+import { useThinkingSwitch } from '../thinking/index.ts'
+import { GuestBadge, RoleBadge, useLogout } from './AccountMenu.tsx'
+import { useCurrentUser } from './AuthProvider.tsx'
+import { activeLeaf, navTree, showSectionLabel, type NavItem, type NavLeaf, type NavSection } from './navTree.ts'
 
 function linkClass(isActive: boolean) {
   return isActive ? 'nav-link is-active' : 'nav-link'
@@ -30,10 +32,12 @@ function focusableItems(drawer: HTMLElement) {
 function DrawerSection({
   item,
   section,
+  currentLeaf,
   onNavigate,
 }: {
   item: Extract<NavItem, { kind: 'menu' }>
   section: NavSection
+  currentLeaf: NavLeaf | undefined
   onNavigate: () => void
 }) {
   const { t } = useI18n()
@@ -45,14 +49,14 @@ function DrawerSection({
       <ul>
         {section.links.map((link) => (
           <li key={link.to}>
-            <NavLink
+            <Link
               to={link.to}
-              end={link.end}
-              className={({ isActive }) => linkClass(isActive)}
+              className={linkClass(currentLeaf === link)}
+              aria-current={currentLeaf === link ? 'page' : undefined}
               onClick={onNavigate}
             >
               {t(link.label)}
-            </NavLink>
+            </Link>
           </li>
         ))}
       </ul>
@@ -60,26 +64,26 @@ function DrawerSection({
   )
 }
 
-function DrawerItems({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
+function DrawerItems({ items, currentLeaf, onNavigate }: { items: NavItem[]; currentLeaf: NavLeaf | undefined; onNavigate: () => void }) {
   const { t } = useI18n()
   return (
     <ul>
       {items.map((item) => item.kind === 'link' ? (
         <li key={item.id}>
-          <NavLink
+          <Link
             to={item.leaf.to}
-            end={item.leaf.end}
-            className={({ isActive }) => linkClass(isActive)}
+            className={linkClass(currentLeaf === item.leaf)}
+            aria-current={currentLeaf === item.leaf ? 'page' : undefined}
             onClick={onNavigate}
           >
             {t(item.leaf.label)}
-          </NavLink>
+          </Link>
         </li>
       ) : (
         <li key={item.id}>
           <h2 className="drawer-menu-title">{t(item.label)}</h2>
           {item.sections.map((section) => (
-            <DrawerSection key={section.label} item={item} section={section} onNavigate={onNavigate} />
+            <DrawerSection key={section.label} item={item} section={section} currentLeaf={currentLeaf} onNavigate={onNavigate} />
           ))}
         </li>
       ))}
@@ -87,11 +91,34 @@ function DrawerItems({ items, onNavigate }: { items: NavItem[]; onNavigate: () =
   )
 }
 
+function DrawerThinkingSwitch() {
+  const { t } = useI18n()
+  const { checked, forced, setChecked } = useThinkingSwitch()
+  const noteId = useId()
+  return (
+    <div className="drawer-thinking">
+      <label>
+        <AppSwitch
+          checked={checked}
+          disabled={forced}
+          aria-describedby={forced ? noteId : undefined}
+          onCheckedChange={setChecked}
+        />
+        {t('common.thinkingAnimation')}
+      </label>
+      {forced ? (
+        <p id={noteId} className="drawer-note">
+          {t('common.thinkingOffBySystem')}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 export function MobileNav() {
-  const navigate = useNavigate()
   const { pathname } = useLocation()
   const user = useCurrentUser()
-  const { setUser } = useAuth()
+  const logout = useLogout()
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -152,12 +179,6 @@ export function MobileNav() {
     return () => document.removeEventListener('keydown', onKeyDown, true)
   }, [open])
 
-  async function logout() {
-    await client.POST('/api/auth/logout')
-    setUser(null)
-    navigate('/login')
-  }
-
   return (
     <>
       <button
@@ -186,14 +207,15 @@ export function MobileNav() {
               {t('nav.closeMenu')}
             </button>
             <nav aria-label={t('nav.primary')}>
-              <DrawerItems items={items} onNavigate={close} />
+              <DrawerItems items={items} currentLeaf={activeLeaf(items, pathname)} onNavigate={close} />
             </nav>
             <div className="drawer-account">
-              <LanguageSwitcher />
               <p className="user-name">{user.display_name}</p>
-              <span className="badge role-badge">
-                {t(user.role === 'satellite' ? 'enums.userRole.satellite' : 'enums.userRole.core')}
-              </span>
+              {user.supplier_name === null ? null : <p className="drawer-org">{user.supplier_name}</p>}
+              <RoleBadge />
+              {user.is_guest ? <GuestBadge /> : null}
+              <LanguageRadioGroup />
+              <DrawerThinkingSwitch />
               <Button onClick={() => void logout()}>{t('common.logOut')}</Button>
             </div>
           </div>

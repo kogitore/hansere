@@ -126,21 +126,43 @@ export function ProductDetailPage() {
               title={item.name}
               actions={
                 <>
-                  <Button onClick={() => setEditing(true)}>{t('common.edit')}</Button>
-                  <Link to={`/products/${item.id}/compare`}>{t('products.detail.compare')}</Link>
+                  <Button render={<Link to={`/products/${item.id}/compare`} />}>{t('products.detail.compare')}</Button>
+                  <Button data-variant="solid" onClick={() => setEditing(true)}>
+                    {t('common.edit')}
+                  </Button>
                 </>
               }
             />
-            <p>{item.sku}</p>
-            <p>{item.uom}</p>
-            <p>
-              <Money value={item.standard_cost} />
-            </p>
-            <p>
-              {t('products.list.reorderPoint')} {formatQuantity(item.reorder_point)}
-            </p>
-            <p>{textOrDash(item.default_supplier_name)}</p>
-            <ActiveBadge active={item.is_active} />
+            <dl className="meta-grid">
+              <div>
+                <dt>{t('products.list.sku')}</dt>
+                <dd>{item.sku}</dd>
+              </div>
+              <div>
+                <dt>{t('products.dialog.uom')}</dt>
+                <dd>{item.uom}</dd>
+              </div>
+              <div>
+                <dt>{t('products.list.standardCost')}</dt>
+                <dd>
+                  <Money value={item.standard_cost} />
+                </dd>
+              </div>
+              <div>
+                <dt>{t('products.list.reorderPoint')}</dt>
+                <dd>{formatQuantity(item.reorder_point)}</dd>
+              </div>
+              <div>
+                <dt>{t('products.list.defaultSupplier')}</dt>
+                <dd>{textOrDash(item.default_supplier_name)}</dd>
+              </div>
+              <div>
+                <dt>{t('common.status')}</dt>
+                <dd>
+                  <ActiveBadge active={item.is_active} />
+                </dd>
+              </div>
+            </dl>
             {editing ? (
               <ProductDialog
                 mode={{ kind: 'edit', product: item }}
@@ -157,7 +179,7 @@ export function ProductDetailPage() {
           </>
         )}
       </QueryGate>
-      <section className="section-block">
+      <section className="page-section">
         <h2>{t('products.detail.stock')}</h2>
         <QueryGate query={stock} loading={t('products.detail.stockLoading')}>
           {(rows: InventoryItem[]) => {
@@ -200,7 +222,7 @@ export function ProductDetailPage() {
           }}
         </QueryGate>
       </section>
-      <section className="section-block">
+      <section className="page-section">
         <h2>{t('products.detail.orders')}</h2>
         <Field>
           <AppSwitch
@@ -269,7 +291,7 @@ export function ProductDetailPage() {
           }
         </QueryGate>
       </section>
-      <section className="section-block">
+      <section className="page-section">
         <h2>{t('products.detail.movements')}</h2>
         <QueryGate query={movements} loading={t('products.detail.movementsLoading')}>
           {(page: PageOf<InventoryMovement>) =>
@@ -318,7 +340,7 @@ export function ProductDetailPage() {
           }
         </QueryGate>
       </section>
-      <section className="section-block">
+      <section className="page-section">
         <h2>{t('products.detail.suppliers')}</h2>
         <QueryGate query={approved} loading={t('products.detail.approvedLoading')}>
           {(page: PageOf<ApprovedSupplier>) =>
@@ -391,7 +413,7 @@ export function ProductDetailPage() {
           }
         </QueryGate>
       </section>
-      <section className="section-block">
+      <section className="page-section">
         <h2>{t('quality.list.title')}</h2>
         <QueryGate query={nonconformances} loading={t('products.detail.ncrLoading')}>
           {(page: PageOf<Nonconformance>) =>

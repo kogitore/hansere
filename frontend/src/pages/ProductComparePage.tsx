@@ -134,14 +134,14 @@ export function ProductComparePage() {
 
   return (
     <div className="page-stack">
-      <PageHeader title={t('compare.title')} />
+      <PageHeader title={t('compare.title')} back={{ label: t('products.list.title'), to: '/products' }} />
       {thinking.steps.length > 0 ? <ThinkingSteps steps={thinking.steps} /> : null}
       <QueryGate query={comparison} loading={t('compare.loading')}>
         {(data) => (
           <>
             <div className="compare-heading">
               <ProductLink productId={productId}>{data.product_sku}</ProductLink>
-              <ProductLink productId={productId}>{data.product_name}</ProductLink>
+              <span>{data.product_name}</span>
             </div>
             <ComparisonBody comparison={data} />
           </>

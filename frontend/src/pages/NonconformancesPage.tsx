@@ -13,6 +13,7 @@ import {
 import { fetchAllPages } from '../api/pages.ts'
 import { useCurrentUser } from '../app/AuthProvider.tsx'
 import { useApi } from '../components/apiQuery.ts'
+import { NonconformanceStatusBadge } from '../components/badges.tsx'
 import { DataTable } from '../components/DataTable.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
@@ -67,13 +68,17 @@ export function NonconformancesPage() {
   const filters = bindFilters(list, [])
   const columns: FilterColumn[] = [
     { id: 'status', label: t('quality.list.status'), multiple: true, options: labelledOptions(statusValues, (value) => t(statusKey[value])), selected: statuses },
-    {
-      id: 'supplier_id',
-      label: t('quality.list.columnSupplier'),
-      multiple: true,
-      options: idOptions(suppliers.data ?? [], (supplier) => t('common.codeName', { code: supplier.code, name: supplier.name })),
-      selected: supplierIds,
-    },
+    ...(core
+      ? [
+          {
+            id: 'supplier_id',
+            label: t('quality.list.columnSupplier'),
+            multiple: true,
+            options: idOptions(suppliers.data ?? [], (supplier) => t('common.codeName', { code: supplier.code, name: supplier.name })),
+            selected: supplierIds,
+          },
+        ]
+      : []),
   ]
 
   async function closeNonconformance(row: Nonconformance) {
@@ -130,9 +135,11 @@ export function NonconformancesPage() {
                     <td>{row.supplier_name}</td>
                     <td><ProductLink productId={row.product_id}>{row.product_sku}</ProductLink></td>
                     <td>{formatQuantity(row.quantity)}</td>
-                    <td>{t(statusKey[row.status])}</td>
-                    <td>{row.reason}</td>
                     <td>
+                      <NonconformanceStatusBadge status={row.status} />
+                    </td>
+                    <td>{row.reason}</td>
+                    <td className="row-actions">
                       {!core && row.status === 'open' ? (
                         <Button onClick={() => setResponding(row)}>{t('quality.list.respond')}</Button>
                       ) : null}

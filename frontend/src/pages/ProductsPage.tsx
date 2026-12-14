@@ -139,8 +139,8 @@ export function ProductsPage() {
                     <td>
                       <ActiveBadge active={product.is_active} />
                     </td>
-                    <td>
-                      <Link to={`/products/${product.id}/compare`}>{t('products.list.compare')}</Link>
+                    <td className="row-actions">
+                      <Button render={<Link to={`/products/${product.id}/compare`} />}>{t('products.list.compare')}</Button>
                       <Button onClick={() => setDialog({ kind: 'edit', product })}>{t('common.edit')}</Button>
                     </td>
                   </tr>

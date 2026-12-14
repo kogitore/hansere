@@ -8,8 +8,9 @@ function shownText(text: string, done: boolean): string {
 }
 
 export function ThinkingSteps({ steps }: { steps: readonly { id: string; text: string; done: boolean }[] }) {
+  const settled = steps.length > 0 && steps.every((step) => step.done)
   return (
-    <ol className="thinking-steps" aria-live="polite">
+    <ol className={settled ? 'thinking-steps sr-only' : 'thinking-steps'} aria-live="polite">
       {steps.map((step) => (
         <li key={step.id} className={step.done ? 'is-checked' : undefined} data-done={step.done ? 'true' : undefined}>
           {step.done ? <span aria-hidden="true">✓</span> : null}

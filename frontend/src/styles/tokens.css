@@ -152,9 +152,10 @@
   --content-dialog-wide: 44rem;
   --content-field: 16rem;
   --content-toast: 22rem;
-  --content-max: 80rem;
+  --content-max: 112.5rem;
   --sidebar-width: 16.5rem;
   --touch-target: 2.75rem;
+  --control-height: var(--space-8);
   --border-width: 1px;
   --border-width-strong: 2px;
   --clip-size: 1px;

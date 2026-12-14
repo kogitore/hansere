@@ -158,7 +158,7 @@ export function InventoryPage() {
                     {list.map((row) => (
                       <tr key={`${row.product_id}-${row.warehouse_id}`}>
                         <td><ProductLink productId={row.product_id}>{row.sku}</ProductLink></td>
-                        <td><ProductLink productId={row.product_id}>{row.product_name}</ProductLink></td>
+                        <td>{row.product_name}</td>
                         <td>{row.warehouse_code}</td>
                         <td>{formatQuantity(row.quantity_on_hand)}</td>
                         <td>{formatQuantity(row.quantity_on_order)}</td>

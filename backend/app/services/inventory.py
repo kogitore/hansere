@@ -1,4 +1,4 @@
-from sqlalchemy import and_, func, select, true
+from sqlalchemy import and_, func, or_, select, true
 from sqlalchemy.orm import Session, aliased
 
 from app import schemas
@@ -41,6 +41,17 @@ def list_inventory(
     )
     on_hand_expr = func.coalesce(tables.InventoryBalance.quantity_on_hand, 0)
     on_order_expr = func.coalesce(open_quantity.c.quantity_on_order, 0)
+    if product_id:
+        visible = or_(
+            tables.Warehouse.is_active.is_(True),
+            on_hand_expr != 0,
+            on_order_expr != 0,
+        )
+    else:
+        visible = and_(
+            tables.Product.is_active.is_(True),
+            tables.Warehouse.is_active.is_(True),
+        )
     statement = (
         select(
             tables.Product.id.label("product_id"),
@@ -69,7 +80,7 @@ def list_inventory(
                 open_quantity.c.warehouse_id == tables.Warehouse.id,
             ),
         )
-        .where(tables.Product.is_active.is_(True), tables.Warehouse.is_active.is_(True))
+        .where(visible)
     )
     statement = apply_filters(
         statement,

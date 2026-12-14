@@ -191,9 +191,14 @@ export function ShippingMethodsPage() {
                     </td>
                     {core ? (
                       <td className="row-actions">
-                        <Button onClick={() => setDialog({ kind: 'edit', method })}>{t('shipping.list.edit', { code: method.code })}</Button>
-                        <Button onClick={() => void setActive(method, !method.is_active)}>
-                          {method.is_active ? t('shipping.list.disable', { code: method.code }) : t('shipping.list.enable', { code: method.code })}
+                        <Button aria-label={t('shipping.list.edit', { code: method.code })} onClick={() => setDialog({ kind: 'edit', method })}>
+                          {t('common.edit')}
+                        </Button>
+                        <Button
+                          aria-label={method.is_active ? t('shipping.list.disable', { code: method.code }) : t('shipping.list.enable', { code: method.code })}
+                          onClick={() => void setActive(method, !method.is_active)}
+                        >
+                          {method.is_active ? t('common.disable') : t('common.enable')}
                         </Button>
                       </td>
                     ) : null}

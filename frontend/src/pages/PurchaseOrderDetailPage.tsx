@@ -25,14 +25,13 @@ import {
   type ResolvedReceivingMode,
   type Shipment,
   type ShipmentCreate,
-  type ShipmentStatus,
   type ShipmentSummary,
   type UserRole,
   type Warehouse,
 } from '../api/client.ts'
 import { fetchAllPages } from '../api/pages.ts'
 import { useApi } from '../components/apiQuery.ts'
-import { StatusBadge } from '../components/badges.tsx'
+import { ChangeRequestStatusBadge, ShipmentStatusBadge, StatusBadge } from '../components/badges.tsx'
 import { DataTable } from '../components/DataTable.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { PrivateNotesPanel } from '../components/PrivateNotesPanel.tsx'
@@ -65,12 +64,6 @@ import {
 } from '../thinking/index.ts'
 
 type ThinkRun = ReturnType<typeof useThinking>['run']
-
-const shipmentStatusKey: Record<ShipmentStatus, MessageKey> = {
-  in_transit: 'enums.shipmentStatus.in_transit',
-  received: 'enums.shipmentStatus.received',
-  cancelled: 'enums.shipmentStatus.cancelled',
-}
 
 const promiseStatusKey: Record<PromiseStatus, MessageKey> = {
   unconfirmed: 'enums.promiseStatus.unconfirmed',
@@ -229,7 +222,29 @@ export function PurchaseOrderDetailPage() {
 
   return (
     <div className="page-stack">
-      <PageHeader title={order?.po_number ?? t('po.detail.fallbackTitle')} />
+      <PageHeader
+        title={order?.po_number ?? t('po.detail.fallbackTitle')}
+        back={{ label: canManage ? t('po.list.title') : t('po.list.myTitle'), to: '/purchase-orders' }}
+        actions={
+          order && canManage ? (
+            <>
+              {order.status === 'draft' || (order.status === 'submitted' && order.total_quantity_received === 0) ? (
+                <Button onClick={() => void runAction('cancel')}>{t('po.detail.cancel')}</Button>
+              ) : null}
+              {order.status === 'draft' ? (
+                <Button data-variant="solid" onClick={() => void runAction('submit')}>
+                  {t('po.detail.submit')}
+                </Button>
+              ) : null}
+              {order.status === 'submitted' || order.status === 'partially_received' ? (
+                <Button data-variant="solid" onClick={() => setReceiveOpen(true)}>
+                  {t('po.detail.receiveButton')}
+                </Button>
+              ) : null}
+            </>
+          ) : undefined
+        }
+      />
       <p className="record-id">{idText}</p>
       {orderQuery.status === 'loading' ? <LoadingState label={t('po.detail.loading')} /> : null}
       {missing ? <ErrorAlert error={{ code: 'not_found', message: t('po.detail.notFound') }} /> : null}
@@ -299,25 +314,13 @@ export function PurchaseOrderDetailPage() {
                 <Money value={order.total_amount} />
               </dd>
             </div>
+            {order.notes ? (
+              <div className="meta-wide">
+                <dt>{t('po.detail.notes')}</dt>
+                <dd>{order.notes}</dd>
+              </div>
+            ) : null}
           </dl>
-          {order.notes ? <p>{order.notes}</p> : null}
-          {canManage ? (
-            <div className="page-actions">
-              {order.status === 'draft' ? (
-                <Button data-variant="solid" onClick={() => void runAction('submit')}>
-                  {t('po.detail.submit')}
-                </Button>
-              ) : null}
-              {order.status === 'draft' || (order.status === 'submitted' && order.total_quantity_received === 0) ? (
-                <Button onClick={() => void runAction('cancel')}>{t('po.detail.cancel')}</Button>
-              ) : null}
-              {order.status === 'submitted' || order.status === 'partially_received' ? (
-                <Button data-variant="solid" onClick={() => setReceiveOpen(true)}>
-                  {t('po.detail.receiveButton')}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
           {thinking.steps.length > 0 ? <ThinkingSteps steps={thinking.steps} /> : null}
           <ErrorAlert error={actionError} />
           <DataTable caption={t('po.detail.linesCaption')}>
@@ -337,7 +340,7 @@ export function PurchaseOrderDetailPage() {
               {order.lines.map((line) => (
                 <tr key={line.id}>
                   <td><ProductLink productId={line.product_id}>{line.product_sku}</ProductLink></td>
-                  <td><ProductLink productId={line.product_id}>{line.product_name}</ProductLink></td>
+                  <td>{line.product_name}</td>
                   <td>{formatQuantity(line.quantity_ordered)}</td>
                   <td>{formatQuantity(line.quantity_received)}</td>
                   <td>{formatQuantity(line.quantity_remaining)}</td>
@@ -355,7 +358,7 @@ export function PurchaseOrderDetailPage() {
           <PromisePanel order={order} satellite={!canManage} onUpdated={() => orderQuery.reload()} />
           <ShipmentsPanel order={order} satellite={!canManage} onUpdated={() => orderQuery.reload()} />
           <ChangePanel order={order} onUpdated={() => orderQuery.reload()} />
-          <section className="section-block">
+          <section className="page-section">
             <h2>{t('po.detail.receiptsTitle')}</h2>
             <FilterBar
               idPrefix="gr-"
@@ -880,9 +883,7 @@ function ReceiptFollowUp({
               </ul>
             )}
             {canManage ? (
-              <button type="button" onClick={() => setOpen(true)}>
-                {t('receive.correction.open')}
-              </button>
+              <Button onClick={() => setOpen(true)}>{t('receive.correction.open')}</Button>
             ) : null}
             {open ? (
               <ReceiptCorrectionDialog
@@ -966,7 +967,7 @@ function PromisePanel({
   }
 
   return (
-    <section className="section-block">
+    <section className="page-section">
       <h2>{t('po.promise.title')}</h2>
       <p>
         {t('po.promise.statusLabel')} <strong>{t(promiseStatusKey[order.promise_status])}</strong>
@@ -1043,7 +1044,7 @@ function ShipmentsPanel({
   }
 
   return (
-    <section className="section-block">
+    <section className="page-section">
       <div className="page-header">
         <h2>{t('po.shipment.title')}</h2>
         {canCreate ? (
@@ -1074,13 +1075,15 @@ function ShipmentsPanel({
             {order.shipments.map((shipment) => (
               <tr key={shipment.id}>
                 <td>{shipment.shipment_number}</td>
-                <td>{t(shipmentStatusKey[shipment.status])}</td>
+                <td>
+                  <ShipmentStatusBadge status={shipment.status} />
+                </td>
                 <td>{shipment.shipping_method_name}</td>
                 <td>{formatDate(shipment.shipped_date)}</td>
                 <td>{formatEta(shipment.eta_earliest_date, shipment.eta_latest_date)}</td>
                 <td>{textOrDash(shipment.tracking_ref)}</td>
                 {satellite ? (
-                  <td>
+                  <td className="row-actions">
                     {shipment.status === 'in_transit' ? (
                       <Button onClick={() => void cancel(shipment)}>{t('po.shipment.cancel')}</Button>
                     ) : null}
@@ -1287,13 +1290,17 @@ function ChangePanel({ order, onUpdated }: { order: PurchaseOrder; onUpdated: ()
       options: labelledOptions(roleValues, (value) => t(userRoleKey[value])),
       selected: roles,
     },
-    {
-      id: 'supplier_id',
-      label: t('po.list.columnSupplier'),
-      multiple: true,
-      options: [{ value: String(order.supplier_id), label: order.supplier_name }],
-      selected: supplierIds,
-    },
+    ...(user.role === 'core'
+      ? [
+          {
+            id: 'supplier_id',
+            label: t('po.list.columnSupplier'),
+            multiple: true,
+            options: [{ value: String(order.supplier_id), label: order.supplier_name }],
+            selected: supplierIds,
+          },
+        ]
+      : []),
   ]
 
   async function decide(request: ChangeRequest, action: 'accept' | 'reject' | 'withdraw') {
@@ -1329,7 +1336,7 @@ function ChangePanel({ order, onUpdated }: { order: PurchaseOrder; onUpdated: ()
   }
 
   return (
-    <section className="section-block">
+    <section className="page-section">
       <div className="page-header">
         <h2>{t('po.change.title')}</h2>
         <Button onClick={() => setProposeOpen(true)}>{t('po.change.propose')}</Button>
@@ -1370,7 +1377,9 @@ function ChangePanel({ order, onUpdated }: { order: PurchaseOrder; onUpdated: ()
                       <td>{request.old_value}</td>
                       <td>{request.new_value}</td>
                       <td>{request.reason}</td>
-                      <td>{t(changeRequestStatusKey[request.status])}</td>
+                      <td>
+                        <ChangeRequestStatusBadge status={request.status} />
+                      </td>
                       <td>{t(userRoleKey[request.proposed_by_role])}</td>
                       <td className="row-actions">
                         {pending && !own ? (

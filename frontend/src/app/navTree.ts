@@ -1,19 +1,42 @@
 import type { MessageKey } from '../i18n/catalog.ts'
 import { t } from '../i18n/runtime.ts'
 
-export type NavLeaf = { to: string; label: MessageKey; end: boolean }
+export type NavIconName =
+  | 'dashboard'
+  | 'purchaseOrders'
+  | 'newPurchaseOrder'
+  | 'shipments'
+  | 'nonconformances'
+  | 'shippingMethods'
+  | 'leadTimes'
+  | 'receivingSettings'
+  | 'suppliers'
+  | 'approvedSuppliers'
+  | 'scorecards'
+  | 'products'
+  | 'inventory'
+  | 'reports'
+  | 'supplierRanking'
+  | 'onTimeTrend'
+  | 'leadTimeReport'
+  | 'openPoAging'
+  | 'spend'
+  | 'myCompany'
+  | 'help'
+
+export type NavLeaf = { to: string; label: MessageKey; icon: NavIconName; end: boolean }
 export type NavSection = { label: MessageKey; links: NavLeaf[] }
 export type NavItem =
   | { kind: 'link'; id: string; leaf: NavLeaf }
   | { kind: 'menu'; id: string; label: MessageKey; sections: NavSection[] }
 
-function leaf(to: string, label: MessageKey, end = false): NavLeaf {
-  return { to, label, end }
+function leaf(to: string, label: MessageKey, icon: NavIconName, end = false): NavLeaf {
+  return { to, label, icon, end }
 }
 
 export const navTree: Record<'core' | 'satellite', NavItem[]> = {
   core: [
-    { kind: 'link', id: 'dashboard', leaf: leaf('/', 'nav.dashboard', true) },
+    { kind: 'link', id: 'dashboard', leaf: leaf('/', 'nav.dashboard', 'dashboard', true) },
     {
       kind: 'menu',
       id: 'purchasing',
@@ -21,18 +44,18 @@ export const navTree: Record<'core' | 'satellite', NavItem[]> = {
       sections: [
         {
           label: 'nav.group.orders',
-          links: [leaf('/purchase-orders', 'nav.purchaseOrders'), leaf('/purchase-orders/new', 'common.newPurchaseOrder')],
+          links: [leaf('/purchase-orders', 'nav.purchaseOrders', 'purchaseOrders'), leaf('/purchase-orders/new', 'common.newPurchaseOrder', 'newPurchaseOrder')],
         },
         {
           label: 'nav.group.receiving',
-          links: [leaf('/shipments', 'nav.shipments'), leaf('/nonconformances', 'nav.nonconformances')],
+          links: [leaf('/shipments', 'nav.shipments', 'shipments'), leaf('/nonconformances', 'nav.nonconformances', 'nonconformances')],
         },
         {
           label: 'nav.group.setup',
           links: [
-            leaf('/shipping-methods', 'nav.shippingMethods'),
-            leaf('/lead-times', 'nav.leadTimes'),
-            leaf('/receiving-settings', 'nav.receivingSettings'),
+            leaf('/shipping-methods', 'nav.shippingMethods', 'shippingMethods'),
+            leaf('/lead-times', 'nav.leadTimes', 'leadTimes'),
+            leaf('/receiving-settings', 'nav.receivingSettings', 'receivingSettings'),
           ],
         },
       ],
@@ -44,11 +67,11 @@ export const navTree: Record<'core' | 'satellite', NavItem[]> = {
       sections: [
         {
           label: 'nav.group.suppliers',
-          links: [leaf('/suppliers', 'nav.suppliers'), leaf('/approved-suppliers', 'nav.approvedSuppliers')],
+          links: [leaf('/suppliers', 'nav.suppliers', 'suppliers'), leaf('/approved-suppliers', 'nav.approvedSuppliers', 'approvedSuppliers')],
         },
         {
           label: 'nav.group.performance',
-          links: [leaf('/scorecards', 'nav.scorecards')],
+          links: [leaf('/scorecards', 'nav.scorecards', 'scorecards')],
         },
       ],
     },
@@ -59,7 +82,7 @@ export const navTree: Record<'core' | 'satellite', NavItem[]> = {
       sections: [
         {
           label: 'nav.group.productsInventory',
-          links: [leaf('/products', 'nav.products'), leaf('/inventory', 'nav.inventory')],
+          links: [leaf('/products', 'nav.products', 'products'), leaf('/inventory', 'nav.inventory', 'inventory')],
         },
       ],
     },
@@ -70,21 +93,21 @@ export const navTree: Record<'core' | 'satellite', NavItem[]> = {
       sections: [
         {
           label: 'nav.group.overview',
-          links: [leaf('/reports', 'nav.reports')],
+          links: [leaf('/reports', 'nav.reports', 'reports')],
         },
         {
           label: 'nav.group.reports',
           links: [
-            leaf('/reports/supplier-ranking', 'reports.ranking.title'),
-            leaf('/reports/on-time-trend', 'reports.onTime.title'),
-            leaf('/reports/lead-time', 'reports.leadTime.title'),
-            leaf('/reports/open-po-aging', 'reports.aging.title'),
-            leaf('/reports/spend', 'reports.spend.title'),
+            leaf('/reports/supplier-ranking', 'reports.ranking.title', 'supplierRanking'),
+            leaf('/reports/on-time-trend', 'reports.onTime.title', 'onTimeTrend'),
+            leaf('/reports/lead-time', 'reports.leadTime.title', 'leadTimeReport'),
+            leaf('/reports/open-po-aging', 'reports.aging.title', 'openPoAging'),
+            leaf('/reports/spend', 'reports.spend.title', 'spend'),
           ],
         },
       ],
     },
-    { kind: 'link', id: 'help', leaf: leaf('/help', 'nav.help') },
+    { kind: 'link', id: 'help', leaf: leaf('/help', 'nav.help', 'help') },
   ],
   satellite: [
     {
@@ -94,15 +117,15 @@ export const navTree: Record<'core' | 'satellite', NavItem[]> = {
       sections: [
         {
           label: 'nav.group.orders',
-          links: [leaf('/purchase-orders', 'nav.myPurchaseOrders')],
+          links: [leaf('/purchase-orders', 'nav.myPurchaseOrders', 'purchaseOrders')],
         },
         {
           label: 'nav.group.receiving',
-          links: [leaf('/shipments', 'nav.shipments'), leaf('/nonconformances', 'nav.nonconformances')],
+          links: [leaf('/shipments', 'nav.shipments', 'shipments'), leaf('/nonconformances', 'nav.nonconformances', 'nonconformances')],
         },
         {
           label: 'nav.group.setup',
-          links: [leaf('/shipping-methods', 'nav.shippingMethods')],
+          links: [leaf('/shipping-methods', 'nav.shippingMethods', 'shippingMethods')],
         },
       ],
     },
@@ -114,14 +137,14 @@ export const navTree: Record<'core' | 'satellite', NavItem[]> = {
         {
           label: 'nav.group.myCompany',
           links: [
-            leaf('/my-company', 'nav.myCompany'),
-            leaf('/my-scorecard', 'nav.myScorecard'),
-            leaf('/approved-suppliers', 'nav.approvedSuppliers'),
+            leaf('/my-company', 'nav.myCompany', 'myCompany'),
+            leaf('/my-scorecard', 'nav.myScorecard', 'scorecards'),
+            leaf('/approved-suppliers', 'nav.approvedSuppliers', 'approvedSuppliers'),
           ],
         },
       ],
     },
-    { kind: 'link', id: 'help', leaf: leaf('/help', 'nav.help') },
+    { kind: 'link', id: 'help', leaf: leaf('/help', 'nav.help', 'help') },
   ],
 }
 
@@ -130,20 +153,26 @@ function leavesOf(item: NavItem): NavLeaf[] {
   return item.sections.flatMap((section) => section.links)
 }
 
-export function activeItem(items: NavItem[], pathname: string): NavItem | undefined {
-  let match: NavItem | undefined
-  let matchLength = -1
+function matchesPath(to: string, pathname: string): boolean {
+  if (to === '/') return pathname === '/'
+  return pathname === to || pathname.startsWith(`${to}/`)
+}
+
+export function activeLeaf(items: NavItem[], pathname: string): NavLeaf | undefined {
+  let match: NavLeaf | undefined
   for (const item of items) {
     for (const itemLeaf of leavesOf(item)) {
-      const matched = itemLeaf.to === '/'
-        ? pathname === '/'
-        : pathname === itemLeaf.to || pathname.startsWith(`${itemLeaf.to}/`)
-      if (!matched || itemLeaf.to.length <= matchLength) continue
-      match = item
-      matchLength = itemLeaf.to.length
+      if (!matchesPath(itemLeaf.to, pathname)) continue
+      if (match === undefined || itemLeaf.to.length > match.to.length) match = itemLeaf
     }
   }
   return match
+}
+
+export function activeItem(items: NavItem[], pathname: string): NavItem | undefined {
+  const leafMatch = activeLeaf(items, pathname)
+  if (leafMatch === undefined) return undefined
+  return items.find((item) => leavesOf(item).includes(leafMatch))
 }
 
 export function showSectionLabel(menuLabel: MessageKey, sectionLabel: MessageKey): boolean {

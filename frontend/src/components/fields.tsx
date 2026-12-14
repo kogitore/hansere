@@ -1,6 +1,7 @@
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxList } from '@ui-sdk/react/combobox'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
+import { Minus, Plus } from 'lucide-react'
 import { NumberInput, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from '@ui-sdk/react/number-input'
 import { Select, SelectContent, SelectItem, SelectList, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import type { Product } from '../api/client.ts'
@@ -61,9 +62,13 @@ export function IntegerField({
         format={{ maximumFractionDigits: 0 }}
       >
         <NumberInputGroup>
-          <NumberInputDecrement aria-label={t('common.decrease', { label })}>−</NumberInputDecrement>
+          <NumberInputDecrement aria-label={t('common.decrease', { label })}>
+            <Minus aria-hidden="true" focusable="false" />
+          </NumberInputDecrement>
           <NumberInputControl />
-          <NumberInputIncrement aria-label={t('common.increase', { label })}>+</NumberInputIncrement>
+          <NumberInputIncrement aria-label={t('common.increase', { label })}>
+            <Plus aria-hidden="true" focusable="false" />
+          </NumberInputIncrement>
         </NumberInputGroup>
       </NumberInput>
     </Field>

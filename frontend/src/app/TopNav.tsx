@@ -1,12 +1,12 @@
-import { Button } from '@ui-sdk/react/button'
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router'
-import { client } from '../api/client.ts'
-import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx'
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react'
+import { Link, useLocation } from 'react-router'
+import { LanguageMenu } from '../components/LanguageSwitcher.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
-import { useAuth, useCurrentUser } from './AuthProvider.tsx'
+import { AccountMenu } from './AccountMenu.tsx'
+import { useCurrentUser } from './AuthProvider.tsx'
 import { MobileNav } from './MobileNav.tsx'
-import { activeItem, navTree, type NavItem, type NavSection } from './navTree.ts'
+import { navTiming } from './navTiming.ts'
+import { activeItem, activeLeaf, navTree, type NavItem, type NavLeaf, type NavSection } from './navTree.ts'
 
 function linkClass(isActive: boolean) {
   return isActive ? 'nav-link is-active' : 'nav-link'
@@ -20,15 +20,27 @@ function panelLinks(panel: HTMLDivElement | null) {
 function MenuItem({
   item,
   open,
+  openedByHover,
   active,
+  currentLeaf,
   onOpen,
   onClose,
+  onEscape,
+  onPin,
+  onHoverEnter,
+  onHoverLeave,
 }: {
   item: Extract<NavItem, { kind: 'menu' }>
   open: boolean
+  openedByHover: boolean
   active: boolean
+  currentLeaf: NavLeaf | undefined
   onOpen: () => void
   onClose: () => void
+  onEscape: () => void
+  onPin: () => void
+  onHoverEnter: () => void
+  onHoverLeave: () => void
 }) {
   const { t } = useI18n()
   const rootRef = useRef<HTMLLIElement>(null)
@@ -57,7 +69,7 @@ function MenuItem({
     if (event.key === 'Escape') {
       if (!open) return
       event.preventDefault()
-      onClose()
+      onEscape()
       buttonRef.current?.focus()
       return
     }
@@ -91,8 +103,29 @@ function MenuItem({
     }
   }
 
+  function onPointerEnter(event: PointerEvent<HTMLLIElement>) {
+    if (event.pointerType === 'mouse') onHoverEnter()
+  }
+
+  function onPointerLeave(event: PointerEvent<HTMLLIElement>) {
+    if (event.pointerType === 'mouse') onHoverLeave()
+  }
+
+  function onButtonClick() {
+    if (!open) onOpen()
+    else if (openedByHover) onPin()
+    else onClose()
+  }
+
   return (
-    <li ref={rootRef} className="topnav-item" onBlur={onBlur} onKeyDown={onKeyDown}>
+    <li
+      ref={rootRef}
+      className="topnav-item"
+      onBlur={onBlur}
+      onKeyDown={onKeyDown}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -100,14 +133,14 @@ function MenuItem({
         aria-expanded={open}
         aria-controls={panelId}
         id={buttonId}
-        onClick={() => (open ? onClose() : onOpen())}
+        onClick={onButtonClick}
       >
         {t(item.label)}
       </button>
       {open ? (
         <div ref={panelRef} id={panelId} className="topnav-panel">
           {item.sections.map((section) => (
-            <Section key={section.label} section={section} onNavigate={onClose} />
+            <Section key={section.label} section={section} currentLeaf={currentLeaf} onNavigate={onClose} />
           ))}
         </div>
       ) : null}
@@ -115,7 +148,7 @@ function MenuItem({
   )
 }
 
-function Section({ section, onNavigate }: { section: NavSection; onNavigate: () => void }) {
+function Section({ section, currentLeaf, onNavigate }: { section: NavSection; currentLeaf: NavLeaf | undefined; onNavigate: () => void }) {
   const { t } = useI18n()
   return (
     <section>
@@ -123,14 +156,14 @@ function Section({ section, onNavigate }: { section: NavSection; onNavigate: () 
       <ul>
         {section.links.map((link) => (
           <li key={link.to}>
-            <NavLink
+            <Link
               to={link.to}
-              end={link.end}
-              className={({ isActive }) => linkClass(isActive)}
+              className={linkClass(currentLeaf === link)}
+              aria-current={currentLeaf === link ? 'page' : undefined}
               onClick={onNavigate}
             >
               {t(link.label)}
-            </NavLink>
+            </Link>
           </li>
         ))}
       </ul>
@@ -139,15 +172,38 @@ function Section({ section, onNavigate }: { section: NavSection; onNavigate: () 
 }
 
 export function TopNav() {
-  const navigate = useNavigate()
   const { pathname } = useLocation()
   const user = useCurrentUser()
-  const { setUser } = useAuth()
   const { t } = useI18n()
   const items = navTree[user.role]
   const current = activeItem(items, pathname)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const currentLeaf = activeLeaf(items, pathname)
+  const [menu, setMenu] = useState<{ id: string; byHover: boolean } | null>(null)
+  const openId = menu?.id ?? null
   const navRef = useRef<HTMLElement>(null)
+  const timer = useRef<number | null>(null)
+  const pointerIn = useRef<string | null>(null)
+  const suppressed = useRef<string | null>(null)
+
+  const clearTimer = useCallback(() => {
+    if (timer.current === null) return
+    window.clearTimeout(timer.current)
+    timer.current = null
+  }, [])
+
+  function schedule(delay: number, run: () => void) {
+    clearTimer()
+    timer.current = window.setTimeout(() => {
+      timer.current = null
+      run()
+    }, delay)
+  }
+
+  useEffect(() => clearTimer, [clearTimer])
+
+  useEffect(() => {
+    clearTimer()
+  }, [pathname, clearTimer])
 
   useEffect(() => {
     if (openId === null) return
@@ -155,16 +211,41 @@ export function TopNav() {
       const nav = navRef.current
       const openItem = nav?.querySelector(`#topnav-${openId}-button`)?.closest('.topnav-item')
       if (openItem && event.target instanceof Node && openItem.contains(event.target)) return
-      setOpenId(null)
+      setMenu(null)
     }
     document.addEventListener('mousedown', onMouseDown)
     return () => document.removeEventListener('mousedown', onMouseDown)
   }, [openId])
 
-  async function logout() {
-    await client.POST('/api/auth/logout')
-    setUser(null)
-    navigate('/login')
+  function closeMenu(id: string) {
+    setMenu((currentMenu) => (currentMenu?.id === id ? null : currentMenu))
+  }
+
+  function openMenu(id: string) {
+    clearTimer()
+    setMenu({ id, byHover: false })
+  }
+
+  function escapeMenu(id: string) {
+    clearTimer()
+    if (pointerIn.current === id) suppressed.current = id
+    closeMenu(id)
+  }
+
+  function hoverEnter(id: string) {
+    pointerIn.current = id
+    clearTimer()
+    if (suppressed.current === id || openId === id) return
+    schedule(openId === null ? navTiming.openDelayMs : navTiming.switchDelayMs, () => setMenu({ id, byHover: true }))
+  }
+
+  function hoverLeave(id: string) {
+    if (pointerIn.current === id) pointerIn.current = null
+    if (suppressed.current === id) suppressed.current = null
+    clearTimer()
+    if (openId === null) return
+    const closing = openId
+    schedule(navTiming.closeDelayMs, () => closeMenu(closing))
   }
 
   function onNavKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -184,38 +265,40 @@ export function TopNav() {
   return (
     <header className="topbar">
       <MobileNav />
-      <p className="brand">{t('common.appName')}</p>
+      <p className="brand" title={t('common.appName')}>{t('common.appName')}</p>
       <nav ref={navRef} aria-label={t('nav.primary')} className="topnav" onKeyDown={onNavKeyDown}>
         <ul>
           {items.map((item) => item.kind === 'link' ? (
             <li key={item.id} className="topnav-item">
-              <NavLink
+              <Link
                 to={item.leaf.to}
-                end={item.leaf.end}
-                className={({ isActive }) => linkClass(isActive)}
+                className={linkClass(currentLeaf === item.leaf)}
+                aria-current={currentLeaf === item.leaf ? 'page' : undefined}
               >
                 {t(item.leaf.label)}
-              </NavLink>
+              </Link>
             </li>
           ) : (
             <MenuItem
               key={item.id}
               item={item}
               open={openId === item.id}
+              openedByHover={openId === item.id && menu?.byHover === true}
               active={current?.id === item.id}
-              onOpen={() => setOpenId(item.id)}
-              onClose={() => setOpenId((currentId) => (currentId === item.id ? null : currentId))}
+              currentLeaf={currentLeaf}
+              onOpen={() => openMenu(item.id)}
+              onClose={() => closeMenu(item.id)}
+              onEscape={() => escapeMenu(item.id)}
+              onPin={() => setMenu({ id: item.id, byHover: false })}
+              onHoverEnter={() => hoverEnter(item.id)}
+              onHoverLeave={() => hoverLeave(item.id)}
             />
           ))}
         </ul>
       </nav>
       <div className="topbar-tools">
-        <LanguageSwitcher />
-        <p className="user-name">{user.display_name}</p>
-        <span className="badge role-badge">
-          {t(user.role === 'satellite' ? 'enums.userRole.satellite' : 'enums.userRole.core')}
-        </span>
-        <Button onClick={() => void logout()}>{t('common.logOut')}</Button>
+        <LanguageMenu />
+        <AccountMenu />
       </div>
     </header>
   )

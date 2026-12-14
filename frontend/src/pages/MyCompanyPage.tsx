@@ -9,15 +9,18 @@ export function MyCompanyPage() {
   const user = useCurrentUser()
   const { t } = useI18n()
   const supplierId = user.supplier_id
+  const title = user.supplier_name ?? user.username
 
   return (
     <div className="page-stack">
-      <PageHeader title={user.supplier_name ?? user.username} />
       {supplierId === null ? (
-        <EmptyState title={t('satellite.company.unlinked')} />
+        <>
+          <PageHeader title={title} />
+          <EmptyState title={t('satellite.company.unlinked')} />
+        </>
       ) : (
         <>
-          <CertificatePanel supplierId={supplierId} scoped={false} />
+          <CertificatePanel supplierId={supplierId} scoped={false} pageTitle={title} />
           <PrivateNotesPanel subject={{ kind: 'supplier', id: supplierId }} />
         </>
       )}

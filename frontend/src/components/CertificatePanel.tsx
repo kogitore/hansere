@@ -13,6 +13,7 @@ import type { MessageKey } from '../i18n/catalog.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { ThinkingGate, certificateListSteps } from '../thinking/index.ts'
 import { useApi } from './apiQuery.ts'
+import { CertificateStatusBadge } from './badges.tsx'
 import { DataTable } from './DataTable.tsx'
 import { EmptyState } from './EmptyState.tsx'
 import { settle } from './errors.ts'
@@ -20,6 +21,7 @@ import { FilterBar, type FilterColumn } from './FilterBar.tsx'
 import { TextField } from './fields.tsx'
 import { bindFilters, idOptions, itemState, labelledOptions, numberParams, picked, useListQuery } from './listQuery.ts'
 import { ListPager } from './Pagination.tsx'
+import { PageHeader } from './PageHeader.tsx'
 import { blankToNull, formatDate } from './format.ts'
 import { FormDialog } from './FormDialog.tsx'
 
@@ -33,7 +35,7 @@ const certificateStatusKey: Record<CertificateStatus, MessageKey> = {
   expired: 'enums.certificateStatus.expired',
 }
 
-export function CertificatePanel({ supplierId, scoped }: { supplierId: number; scoped: boolean }) {
+export function CertificatePanel({ supplierId, scoped, pageTitle }: { supplierId: number; scoped: boolean; pageTitle?: string }) {
   const { t } = useI18n()
   const list = useListQuery('cert')
   const [dialog, setDialog] = useState<DialogMode | null>(null)
@@ -84,13 +86,19 @@ export function CertificatePanel({ supplierId, scoped }: { supplierId: number; s
         ]),
   ]
 
+  const addButton = (
+    <Button data-variant="solid" onClick={() => setDialog({ kind: 'new' })}>
+      {t('quality.certificate.add')}
+    </Button>
+  )
+
   return (
     <div className="page-stack">
-      <div className="page-actions">
-        <Button data-variant="solid" onClick={() => setDialog({ kind: 'new' })}>
-          {t('quality.certificate.add')}
-        </Button>
-      </div>
+      {pageTitle === undefined ? (
+        <div className="section-actions">{addButton}</div>
+      ) : (
+        <PageHeader title={pageTitle} actions={addButton} />
+      )}
       <FilterBar
         idPrefix="cert-"
         columns={columns}
@@ -127,8 +135,10 @@ export function CertificatePanel({ supplierId, scoped }: { supplierId: number; s
                     <td>{certificate.identifier}</td>
                     <td>{formatDate(certificate.issued_on)}</td>
                     <td>{formatDate(certificate.expires_on)}</td>
-                    <td>{t(certificateStatusKey[certificate.status])}</td>
                     <td>
+                      <CertificateStatusBadge status={certificate.status} />
+                    </td>
+                    <td className="row-actions">
                       <Button onClick={() => setDialog({ kind: 'edit', certificate })}>{t('quality.certificate.edit')}</Button>
                     </td>
                   </tr>

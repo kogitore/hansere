@@ -25,10 +25,12 @@ function RankingTable({ cards }: { cards: Scorecard[] }) {
           <tr key={card.supplier_id}>
             <td>{card.rank ?? '—'}</td>
             <td>
-              <Link to={`/scorecards/${card.supplier_id}`}>{card.supplier_name}</Link>
+              {card.supplier_name}
               {card.low_confidence ? <p className="low-confidence">{t('scorecards.list.lowConfidence')}</p> : null}
             </td>
-            <td>{card.supplier_code}</td>
+            <td>
+              <Link to={`/scorecards/${card.supplier_id}`}>{card.supplier_code}</Link>
+            </td>
             <td>{card.composite}</td>
           </tr>
         ))}

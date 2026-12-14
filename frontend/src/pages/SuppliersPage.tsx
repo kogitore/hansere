@@ -119,7 +119,9 @@ export function SuppliersPage() {
                       <ActiveBadge active={supplier.is_active} />
                     </td>
                     <td className="row-actions">
-                      <Button onClick={() => setSelectedId(supplier.id)}>{t('suppliers.list.certificatesFor', { code: supplier.code })}</Button>
+                      <Button aria-label={t('suppliers.list.certificatesFor', { code: supplier.code })} onClick={() => setSelectedId(supplier.id)}>
+                        {t('suppliers.list.certificates')}
+                      </Button>
                       <Button onClick={() => setDialog({ kind: 'edit', supplier })}>{t('common.edit')}</Button>
                     </td>
                   </tr>

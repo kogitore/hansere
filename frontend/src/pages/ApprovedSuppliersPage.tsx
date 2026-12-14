@@ -90,13 +90,17 @@ export function ApprovedSuppliersPage() {
       options: idOptions(products.data ?? [], (product) => t('common.codeName', { code: product.sku, name: product.name })),
       selected: productIds,
     },
-    {
-      id: 'supplier_id',
-      label: t('suppliers.approved.supplier'),
-      multiple: true,
-      options: idOptions(suppliers.data ?? [], (supplier) => t('common.codeName', { code: supplier.code, name: supplier.name })),
-      selected: supplierIds,
-    },
+    ...(core
+      ? [
+          {
+            id: 'supplier_id',
+            label: t('suppliers.approved.supplier'),
+            multiple: true,
+            options: idOptions(suppliers.data ?? [], (supplier) => t('common.codeName', { code: supplier.code, name: supplier.name })),
+            selected: supplierIds,
+          },
+        ]
+      : []),
     {
       id: 'shipping_method_id',
       label: t('suppliers.approved.shippingMethod'),
@@ -180,7 +184,7 @@ export function ApprovedSuppliersPage() {
                       <ActiveBadge active={row.is_active} />
                     </td>
                     {core ? (
-                      <td>
+                      <td className="row-actions">
                         <Button onClick={() => setDialog({ kind: 'edit', row })}>{t('common.edit')}</Button>
                       </td>
                     ) : null}

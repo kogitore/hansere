@@ -27,38 +27,42 @@ export function Pagination({
   const atStart = pages === 0 || page <= 1
   const atEnd = pages === 0 || page >= pages
   return (
-    <nav className="toolbar pagination" aria-label={t('common.pagination.label')}>
-      <p className="pager-status">{tn('common.pagination.total', total)}</p>
-      {pages > 0 ? <p className="pager-status">{t('common.pagination.page', { page, pages })}</p> : null}
-      <Button disabled={atStart} onClick={() => onPage(1)}>
-        {t('common.pagination.first')}
-      </Button>
-      <Button disabled={atStart} onClick={() => onPage(page - 1)}>
-        {t('common.pagination.previous')}
-      </Button>
-      <Button disabled={atEnd} onClick={() => onPage(page + 1)}>
-        {t('common.pagination.next')}
-      </Button>
-      <Button disabled={atEnd} onClick={() => onPage(pages)}>
-        {t('common.pagination.last')}
-      </Button>
-      <label className="filter-field" htmlFor={controlId}>
-        {t('common.pagination.pageSize')}
-        <select
-          id={controlId}
-          value={String(size)}
-          onChange={(event) => {
-            const value = Number(event.target.value)
-            if (value === 10 || value === 20 || value === 50) onSize(value)
-          }}
-        >
-          {pageSizes.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      </label>
+    <nav className="pagination" aria-label={t('common.pagination.label')}>
+      <div className="pager-summary">
+        <p className="pager-status">{tn('common.pagination.total', total)}</p>
+        {pages > 0 ? <p className="pager-status">{t('common.pagination.page', { page, pages })}</p> : null}
+      </div>
+      <div className="pager-controls">
+        <label className="pager-size" htmlFor={controlId}>
+          {t('common.pagination.pageSize')}
+          <select
+            id={controlId}
+            value={String(size)}
+            onChange={(event) => {
+              const value = Number(event.target.value)
+              if (value === 10 || value === 20 || value === 50) onSize(value)
+            }}
+          >
+            {pageSizes.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button disabled={atStart} onClick={() => onPage(1)}>
+          {t('common.pagination.first')}
+        </Button>
+        <Button disabled={atStart} onClick={() => onPage(page - 1)}>
+          {t('common.pagination.previous')}
+        </Button>
+        <Button disabled={atEnd} onClick={() => onPage(page + 1)}>
+          {t('common.pagination.next')}
+        </Button>
+        <Button disabled={atEnd} onClick={() => onPage(pages)}>
+          {t('common.pagination.last')}
+        </Button>
+      </div>
     </nav>
   )
 }

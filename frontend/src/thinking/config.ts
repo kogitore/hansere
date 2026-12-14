@@ -19,9 +19,11 @@ const acceptDelayMs = 700
 const textRevealDelayMs = 1200
 const blockRevealDelayMs = 700
 
+const thinkingStorageKey = 'hansere.thinking'
+
 function storedOff(): boolean {
   try {
-    return localStorage.getItem('hansere.thinking') === 'off'
+    return localStorage.getItem(thinkingStorageKey) === 'off'
   } catch {
     return false
   }
@@ -35,11 +37,36 @@ function reducedMotion(): boolean {
   }
 }
 
+export type ThinkingState = 'on' | 'off-build' | 'off-reduced-motion' | 'off-user'
+
+export function thinkingState(): ThinkingState {
+  if (import.meta.env.VITE_THINKING === 'off') return 'off-build'
+  if (reducedMotion()) return 'off-reduced-motion'
+  if (storedOff()) return 'off-user'
+  return 'on'
+}
+
 export function thinkingEnabled(): boolean {
-  if (import.meta.env.VITE_THINKING === 'off') return false
-  if (storedOff()) return false
-  if (reducedMotion()) return false
-  return true
+  return thinkingState() === 'on'
+}
+
+const thinkingListeners = new Set<() => void>()
+
+export function subscribeThinking(listener: () => void): () => void {
+  thinkingListeners.add(listener)
+  return () => {
+    thinkingListeners.delete(listener)
+  }
+}
+
+export function setThinkingEnabled(enabled: boolean): void {
+  try {
+    if (enabled) localStorage.removeItem(thinkingStorageKey)
+    else localStorage.setItem(thinkingStorageKey, 'off')
+  } catch {
+    return
+  }
+  for (const listener of thinkingListeners) listener()
 }
 
 function delay(ms: number): number {

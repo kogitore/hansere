@@ -371,10 +371,12 @@ export function ScorecardsPage() {
                   <tr key={card.supplier_id}>
                     <td>{card.rank ?? '—'}</td>
                     <td>
-                      <Link to={supplierScorecardPath(card.supplier_id, asOfInput)}>{card.supplier_name}</Link>
+                      {card.supplier_name}
                       {card.low_confidence ? <p className="low-confidence">{t('scorecards.list.lowConfidence')}</p> : null}
                     </td>
-                    <td>{card.supplier_code}</td>
+                    <td>
+                      <Link to={supplierScorecardPath(card.supplier_id, asOfInput)}>{card.supplier_code}</Link>
+                    </td>
                     <td>{card.composite}</td>
                     {scoringDimensions.map((code) => {
                       const dimension = dimensionFor(card, code)

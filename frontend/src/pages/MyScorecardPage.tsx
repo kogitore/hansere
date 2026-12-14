@@ -36,10 +36,10 @@ export function MyScorecardPage() {
 
   return (
     <div className="page-stack">
-      <PageHeader title={t('scorecards.mine.title')} />
-      <div className="toolbar">
-        <Button onClick={() => card.reload()}>{t('scorecards.list.recompute')}</Button>
-      </div>
+      <PageHeader
+        title={t('scorecards.mine.title')}
+        actions={<Button onClick={() => card.reload()}>{t('scorecards.list.recompute')}</Button>}
+      />
       {thinking.steps.length > 0 ? <ThinkingSteps steps={thinking.steps} /> : null}
       {supplierId === null ? (
         <EmptyState title={t('scorecards.mine.empty')} />

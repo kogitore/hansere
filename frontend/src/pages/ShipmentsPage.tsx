@@ -1,6 +1,8 @@
 import { client, type ShipmentStatus } from '../api/client.ts'
 import { fetchAllPages } from '../api/pages.ts'
+import { useCurrentUser } from '../app/AuthProvider.tsx'
 import { useApi } from '../components/apiQuery.ts'
+import { ShipmentStatusBadge } from '../components/badges.tsx'
 import { DataTable } from '../components/DataTable.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { FilterBar, type FilterColumn } from '../components/FilterBar.tsx'
@@ -22,6 +24,7 @@ const shipmentStatusKey: Record<ShipmentStatus, MessageKey> = {
 
 export function ShipmentsPage() {
   const { t } = useI18n()
+  const core = useCurrentUser().role === 'core'
   const list = useListQuery()
   const statuses = list.many('status')
   const orderIds = list.many('purchase_order_id')
@@ -67,13 +70,17 @@ export function ShipmentsPage() {
       options: idOptions(orders.data ?? [], (order) => order.po_number),
       selected: orderIds,
     },
-    {
-      id: 'supplier_id',
-      label: t('po.shipmentList.columnSupplier'),
-      multiple: true,
-      options: idOptions(suppliers.data ?? [], (supplier) => t('common.codeName', { code: supplier.code, name: supplier.name })),
-      selected: supplierIds,
-    },
+    ...(core
+      ? [
+          {
+            id: 'supplier_id',
+            label: t('po.shipmentList.columnSupplier'),
+            multiple: true,
+            options: idOptions(suppliers.data ?? [], (supplier) => t('common.codeName', { code: supplier.code, name: supplier.name })),
+            selected: supplierIds,
+          },
+        ]
+      : []),
     {
       id: 'shipping_method_id',
       label: t('po.shipmentList.columnShippingMethod'),
@@ -120,7 +127,9 @@ export function ShipmentsPage() {
                     <td>{shipment.po_number}</td>
                     <td>{shipment.supplier_name}</td>
                     <td>{shipment.shipping_method_name}</td>
-                    <td>{t(shipmentStatusKey[shipment.status])}</td>
+                    <td>
+                      <ShipmentStatusBadge status={shipment.status} />
+                    </td>
                     <td>{formatDate(shipment.shipped_date)}</td>
                     <td>{formatEta(shipment.eta_earliest_date, shipment.eta_latest_date)}</td>
                   </tr>

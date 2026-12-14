@@ -33,6 +33,17 @@ const promiseKey: Record<PromiseStatus, MessageKey> = {
   confirmed: 'enums.promiseStatus.confirmed',
 }
 
+function EtaRange({ earliest, latest }: { earliest: string | null; latest: string | null }) {
+  const { t } = useI18n()
+  if (!earliest || !latest) return <span className="nowrap">{formatEta(earliest, latest)}</span>
+  return (
+    <>
+      <span className="nowrap">{t('po.list.etaFrom', { date: formatDate(earliest) })}</span>{' '}
+      <span className="nowrap">{formatDate(latest)}</span>
+    </>
+  )
+}
+
 export function PurchaseOrdersPage() {
   const user = useCurrentUser()
   const { t } = useI18n()
@@ -79,13 +90,17 @@ export function PurchaseOrdersPage() {
   const columns: FilterColumn[] = [
     { id: 'status', label: t('po.list.columnStatus'), multiple: true, options: labelledOptions(statusValues, (value) => t(statusKey[value])), selected: statuses },
     { id: 'promise_status', label: t('po.promise.statusLabel'), multiple: true, options: labelledOptions(promiseValues, (value) => t(promiseKey[value])), selected: promises },
-    {
-      id: 'supplier_id',
-      label: t('po.list.columnSupplier'),
-      multiple: true,
-      options: idOptions(suppliers.data ?? [], (supplier) => t('common.codeName', { code: supplier.code, name: supplier.name })),
-      selected: supplierIds,
-    },
+    ...(satellite
+      ? []
+      : [
+          {
+            id: 'supplier_id',
+            label: t('po.list.columnSupplier'),
+            multiple: true,
+            options: idOptions(suppliers.data ?? [], (supplier) => t('common.codeName', { code: supplier.code, name: supplier.name })),
+            selected: supplierIds,
+          },
+        ]),
     {
       id: 'warehouse_id',
       label: t('po.list.columnWarehouse'),
@@ -129,7 +144,7 @@ export function PurchaseOrdersPage() {
           rows.length === 0 ? (
             <EmptyState title={t('po.list.emptyTitle')} detail={t('po.list.emptyDetail')} />
           ) : (
-            <DataTable caption={t('po.list.caption')}>
+            <DataTable caption={t('po.list.caption')} dense>
               <thead>
                 <tr>
                   <th scope="col">{t('po.list.columnNumber')}</th>
@@ -152,14 +167,16 @@ export function PurchaseOrdersPage() {
                       <Link to={`/purchase-orders/${order.id}`}>{order.po_number}</Link>
                     </td>
                     <td>{order.supplier_name}</td>
-                    <td>{order.warehouse_code}</td>
+                    <td className="nowrap">{order.warehouse_code}</td>
                     <td className="nowrap">
                       <StatusBadge status={order.status} />
                     </td>
-                    <td>{formatDate(order.order_date)}</td>
-                    <td>{formatDate(order.need_by_date)}</td>
+                    <td className="nowrap">{formatDate(order.order_date)}</td>
+                    <td className="nowrap">{formatDate(order.need_by_date)}</td>
                     <td>{textOrDash(order.shipping_method_name)}</td>
-                    <td className="nowrap">{formatEta(order.eta_earliest_date, order.eta_latest_date)}</td>
+                    <td>
+                      <EtaRange earliest={order.eta_earliest_date} latest={order.eta_latest_date} />
+                    </td>
                     <td className="nowrap">{formatDate(order.suggested_ship_date)}</td>
                     <td className="nowrap">{formatDate(order.suggested_delivery_date)}</td>
                     <td className="nowrap">
