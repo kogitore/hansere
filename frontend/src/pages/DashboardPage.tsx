@@ -15,7 +15,7 @@ import type { PluralKey } from '../i18n/catalog.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import {
   Reveal,
-  ThinkingPlaceholder,
+  Skeleton,
   ThinkingSteps,
   dashboardSteps,
   thinkingEnabled,
@@ -91,7 +91,12 @@ export function DashboardPage() {
           <div className="count-pair">
             <div className="count-block">
               <h3>{translate('dashboard.openLabel')}</h3>
-              <CardBody query={openRows} loading={translate('dashboard.openLoading')} hold={hold}>
+              <CardBody
+                query={openRows}
+                loading={translate('dashboard.openLoading')}
+                hold={hold}
+                reserve={<CountReserve note={translate('dashboard.openNote')} />}
+              >
                 {() => (
                   <>
                     <CountLink
@@ -106,7 +111,12 @@ export function DashboardPage() {
             </div>
             <div className="count-block">
               <h3>{translate('dashboard.draftLabel')}</h3>
-              <CardBody query={draftRows} loading={translate('dashboard.draftLoading')} hold={hold}>
+              <CardBody
+                query={draftRows}
+                loading={translate('dashboard.draftLoading')}
+                hold={hold}
+                reserve={<CountReserve note={translate('dashboard.draftNote')} />}
+              >
                 {() => (
                   <>
                     <CountLink
@@ -123,7 +133,12 @@ export function DashboardPage() {
         </section>
         <section className="card card-wide" aria-label={translate('dashboard.belowReorder')}>
           <h2>{translate('dashboard.belowReorder')}</h2>
-          <CardBody query={belowRows} loading={translate('dashboard.belowLoading')} hold={hold}>
+          <CardBody
+            query={belowRows}
+            loading={translate('dashboard.belowLoading')}
+            hold={hold}
+            reserve={<BelowReserve />}
+          >
             {(rows) => {
               const total = below.data?.total ?? 0
               return (
@@ -172,7 +187,12 @@ export function DashboardPage() {
       </div>
       <section className="section-block">
         <h2>{translate('dashboard.receiptsTitle')}</h2>
-        <CardBody query={receiptRows} loading={translate('dashboard.receiptsLoading')} hold={hold}>
+        <CardBody
+          query={receiptRows}
+          loading={translate('dashboard.receiptsLoading')}
+          hold={hold}
+          reserve={<ReceiptsReserve />}
+        >
           {(rows) =>
             rows.length === 0 ? (
               <EmptyState title={translate('dashboard.receiptsEmpty')} />
@@ -205,7 +225,12 @@ export function DashboardPage() {
       </section>
       <section className="section-block">
         <h2>{translate('dashboard.transactionsTitle')}</h2>
-        <CardBody query={movementRows} loading={translate('dashboard.transactionsLoading')} hold={hold}>
+        <CardBody
+          query={movementRows}
+          loading={translate('dashboard.transactionsLoading')}
+          hold={hold}
+          reserve={<TransactionsReserve />}
+        >
           {(rows) =>
             rows.length === 0 ? (
               <EmptyState title={translate('dashboard.transactionsEmpty')} />
@@ -262,21 +287,184 @@ function CardBody<T>({
   query,
   loading,
   hold,
+  reserve,
   children,
 }: {
   query: ApiState<T>
   loading: string
   hold: boolean
+  reserve: ReactNode
   children: (data: T) => ReactNode
 }) {
-  if (query.status === 'error') return <ErrorAlert error={query.error} />
-  if (hold || query.status !== 'ready' || query.data === null) {
-    return (
-      <>
-        <LoadingState label={loading} />
-        <ThinkingPlaceholder />
-      </>
-    )
-  }
-  return <Reveal mode="block">{children(query.data)}</Reveal>
+  const showError = query.status === 'error'
+  const showPending = !showError && (hold || query.status !== 'ready' || query.data === null)
+  const readyData = !showError && !showPending ? query.data : null
+  return (
+    <div className="reserve" data-reserve="">
+      {showPending ? (
+        <div className="sr-only">
+          <LoadingState label={loading} />
+        </div>
+      ) : null}
+      <div className={showPending ? 'reserve-mirror' : 'reserve-mirror is-quiet'} aria-hidden="true">
+        <div className="thinking-reveal">{reserve}</div>
+      </div>
+      {showError ? (
+        <div className="reserve-live">
+          <div className="thinking-reveal">
+            <ErrorAlert error={query.error} />
+          </div>
+        </div>
+      ) : null}
+      {readyData !== null ? (
+        <div className="reserve-live">
+          <Reveal mode="block">{children(readyData)}</Reveal>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function CountReserve({ note }: { note: string }) {
+  return (
+    <>
+      <p className="metric">
+        <span className="reserve-cell reserve-metric">
+          <span className="reserve-strut">0</span>
+          <Skeleton />
+        </span>
+      </p>
+      <p className="card-note">{note}</p>
+    </>
+  )
+}
+
+function MetricReserve() {
+  return (
+    <p className="metric">
+      <span className="reserve-cell reserve-metric">
+        <span className="reserve-strut">0</span>
+        <Skeleton />
+      </span>
+    </p>
+  )
+}
+
+function ActionReserve({ label }: { label: string }) {
+  return (
+    <p className="card-more">
+      <span className="reserve-cell reserve-action">
+        <span className="reserve-strut">{label}</span>
+        <Skeleton />
+      </span>
+    </p>
+  )
+}
+
+function ReserveTable({
+  dense = false,
+  caption,
+  headers,
+  linkColumn,
+  badgeColumn,
+}: {
+  dense?: boolean
+  caption: string
+  headers: readonly { label: string; className?: string }[]
+  linkColumn?: number
+  badgeColumn?: number
+}) {
+  return (
+    <div className="reserve-table">
+      <DataTable dense={dense} caption={caption}>
+        <thead>
+          <tr>
+            {headers.map((header) => (
+              <th key={header.label} scope="col" className={header.className}>
+                {header.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: previewLimit }, (_, row) => (
+            <tr key={row} data-reserve-row="">
+              {headers.map((header, column) => (
+                <td key={header.label} className={header.className}>
+                  <span className="reserve-cell">
+                    {column === badgeColumn ? (
+                      <span className="badge reserve-strut" />
+                    ) : (
+                      <span className={column === linkColumn ? 'reserve-link' : 'reserve-strut'} />
+                    )}
+                    <Skeleton />
+                  </span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </div>
+  )
+}
+
+function BelowReserve() {
+  const { t } = useI18n()
+  return (
+    <>
+      <MetricReserve />
+      <p className="card-note">{t('dashboard.belowNote')}</p>
+      <ReserveTable
+        dense
+        caption={t('dashboard.belowCaption')}
+        linkColumn={0}
+        headers={[
+          { label: t('dashboard.columnSku') },
+          { label: t('dashboard.columnProduct') },
+          { label: t('dashboard.columnWarehouse') },
+          { label: t('dashboard.columnOnHand'), className: 'cell-num' },
+          { label: t('dashboard.columnReorderPoint'), className: 'cell-num' },
+        ]}
+      />
+      <ActionReserve label={t('dashboard.viewAll', { total: '00' })} />
+    </>
+  )
+}
+
+function ReceiptsReserve() {
+  const { t } = useI18n()
+  return (
+    <ReserveTable
+      caption={t('dashboard.receiptsCaption')}
+      linkColumn={1}
+      headers={[
+        { label: t('dashboard.columnReceipt') },
+        { label: t('dashboard.columnPo') },
+        { label: t('dashboard.columnReceivedBy') },
+        { label: t('dashboard.columnQuantity') },
+        { label: t('dashboard.columnWhen') },
+      ]}
+    />
+  )
+}
+
+function TransactionsReserve() {
+  const { t } = useI18n()
+  return (
+    <ReserveTable
+      caption={t('dashboard.transactionsCaption')}
+      linkColumn={1}
+      badgeColumn={3}
+      headers={[
+        { label: t('dashboard.columnTime') },
+        { label: t('dashboard.columnSku') },
+        { label: t('dashboard.columnWarehouse') },
+        { label: t('dashboard.columnType') },
+        { label: t('dashboard.columnQtyChange') },
+        { label: t('dashboard.columnBalance') },
+        { label: t('dashboard.columnReference') },
+      ]}
+    />
+  )
 }

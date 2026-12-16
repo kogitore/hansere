@@ -30,6 +30,7 @@
   "errors.inactive_product": "這個產品已停用",
   "errors.invalid_certificate_dates": "發證日必須早於或等於到期日",
   "errors.invalid_delivered_date": "交貨日期不能晚於今天或早於下單日",
+  "errors.invalid_expires_at": "到期日必須在未來",
   "errors.not_implemented": "這個功能尚未完成",
   "errors.validation": "要求被拒絕",
   "errors.network": "無法連線到伺服器",

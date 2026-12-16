@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -218,6 +218,22 @@ class ErrorResponse(APIModel):
     message: str
 
 
+class ApiTokenValidationIssue(APIModel):
+    loc: list[str | int]
+    msg: str
+    type: str
+    input: Any | None = None
+    ctx: dict[str, Any] | None = None
+    url: str | None = None
+
+
+class ApiTokenValidationError(APIModel):
+    detail: list[ApiTokenValidationIssue]
+
+
+ApiTokenUnprocessable = ErrorResponse | ApiTokenValidationError
+
+
 class HealthResponse(APIModel):
     status: Literal["ok"]
     database: Literal["ok", "unavailable"]
@@ -257,6 +273,39 @@ class DemoAccountOption(APIModel):
 
 class AuthOptions(APIModel):
     demo_accounts: list[DemoAccountOption]
+
+
+def _label_without_nul(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("label must not contain a NUL character")
+    return value
+
+
+class ApiTokenCreate(BaseModel):
+    label: Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_label_without_nul)]
+    expires_at: datetime
+    can_write: bool = False
+
+
+class ApiToken(APIModel):
+    id: int
+    prefix: str
+    label: str
+    can_read: bool
+    can_write: bool
+    expires_at: Timestamp
+    revoked_at: Timestamp | None
+
+
+class ApiTokenCreated(APIModel):
+    id: int
+    token: str
+    prefix: str
+    label: str
+    can_read: bool
+    can_write: bool
+    expires_at: Timestamp
+    revoked_at: Timestamp | None
 
 
 class ShippingMethodCreate(BaseModel):
@@ -1091,6 +1140,9 @@ class SpendReport(APIModel):
 
 
 __all__ = [
+    "ApiToken",
+    "ApiTokenCreate",
+    "ApiTokenCreated",
     "ApprovedSupplier",
     "ApprovedSupplierCreate",
     "ApprovedSupplierUpdate",

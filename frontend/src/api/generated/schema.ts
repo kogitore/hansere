@@ -86,6 +86,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        
+        get: operations["list_api_tokens"];
+        put?: never;
+        
+        post: operations["create_api_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        
+        delete: operations["revoke_api_token"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/suppliers": {
         parameters: {
             query?: never;
@@ -1043,6 +1078,73 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         
+        ApiToken: {
+            
+            id: number;
+            
+            prefix: string;
+            
+            label: string;
+            
+            can_read: boolean;
+            
+            can_write: boolean;
+            
+            expires_at: string;
+            
+            revoked_at: string | null;
+        };
+        
+        ApiTokenCreate: {
+            
+            label: string;
+            
+            expires_at: string;
+            
+            can_write: boolean;
+        };
+        
+        ApiTokenCreated: {
+            
+            id: number;
+            
+            token: string;
+            
+            prefix: string;
+            
+            label: string;
+            
+            can_read: boolean;
+            
+            can_write: boolean;
+            
+            expires_at: string;
+            
+            revoked_at: string | null;
+        };
+        
+        ApiTokenValidationError: {
+            
+            detail: components["schemas"]["ApiTokenValidationIssue"][];
+        };
+        
+        ApiTokenValidationIssue: {
+            
+            loc: (string | number)[];
+            
+            msg: string;
+            
+            type: string;
+            
+            input?: unknown | null;
+            
+            ctx?: {
+                [key: string]: unknown;
+            } | null;
+            
+            url?: string | null;
+        };
+        
         ApprovedSupplier: {
             
             id: number;
@@ -1657,6 +1759,17 @@ export interface components {
             due_date: string | null;
             
             days_late: number | null;
+        };
+        
+        Page_ApiToken_: {
+            
+            items: components["schemas"]["ApiToken"][];
+            
+            total: number;
+            
+            limit: number;
+            
+            offset: number;
         };
         
         Page_ApprovedSupplier_: {
@@ -2782,6 +2895,163 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_api_tokens: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ApiToken_"];
+                };
+            };
+            
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["ApiTokenValidationError"];
+                };
+            };
+        };
+    };
+    create_api_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiTokenCreate"];
+            };
+        };
+        responses: {
+            
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenCreated"];
+                };
+            };
+            
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["ApiTokenValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["ApiTokenValidationError"];
                 };
             };
         };

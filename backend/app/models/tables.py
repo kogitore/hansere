@@ -456,6 +456,26 @@ class UserSession(IdentityMixin, Base):
     user: Mapped[User] = relationship()
 
 
+class ApiToken(IdentityMixin, Base):
+    __tablename__ = "api_tokens"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+    )
+    token_hash: Mapped[str] = mapped_column(CHAR(64), unique=True)
+    token_prefix: Mapped[str] = mapped_column(String(8))
+    label: Mapped[str] = mapped_column(String(200))
+    can_read: Mapped[bool] = mapped_column(Boolean)
+    can_write: Mapped[bool] = mapped_column(Boolean)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = created_at_column()
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship()
+
+
 class ApprovedSupplier(IdentityMixin, Base):
     __tablename__ = "approved_suppliers"
     __table_args__ = (

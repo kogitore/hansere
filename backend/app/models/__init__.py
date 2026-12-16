@@ -13,6 +13,7 @@ from app.models.enums import (
     UserRole,
 )
 from app.models.tables import (
+    ApiToken,
     ApprovedSupplier,
     GoodsReceipt,
     GoodsReceiptLine,
@@ -38,6 +39,7 @@ from app.models.tables import (
 )
 
 __all__ = [
+    "ApiToken",
     "ApprovedSupplier",
     "Base",
     "ChangeField",

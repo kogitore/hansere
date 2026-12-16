@@ -30,6 +30,7 @@
   "errors.inactive_product": "That product is inactive",
   "errors.invalid_certificate_dates": "The issued date must be on or before the expiry date",
   "errors.invalid_delivered_date": "The delivery date cannot be after today or before the order was submitted",
+  "errors.invalid_expires_at": "The expiry must be in the future",
   "errors.not_implemented": "This action is not available yet",
   "errors.validation": "The request was rejected",
   "errors.network": "Could not reach the server",

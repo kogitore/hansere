@@ -1057,6 +1057,82 @@ a:hover {
   margin: var(--space-3) 0 0;
 }
 
+.reserve {
+  display: grid;
+  min-width: 0;
+}
+
+.reserve-mirror,
+.reserve-live {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.reserve-mirror.is-quiet {
+  visibility: hidden;
+}
+
+.reserve-cell {
+  position: relative;
+}
+
+.reserve-strut,
+.reserve-link {
+  visibility: hidden;
+  display: block;
+  height: 1lh;
+  min-height: 1lh;
+}
+
+.badge.reserve-strut {
+  display: inline-flex;
+  height: auto;
+  min-height: 0;
+  padding: 0 var(--space-2);
+  border-width: var(--border-width);
+  font-size: var(--font-size-xs);
+  font-weight: var(--weight-bold);
+  line-height: var(--line-height-sm);
+}
+
+.badge.reserve-strut::before {
+  content: "\00a0";
+}
+
+.reserve-link {
+  font-weight: var(--weight-semibold);
+}
+
+.reserve-cell > .thinking-skeleton {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  height: auto;
+}
+
+.metric > .reserve-cell > .thinking-skeleton,
+.card-more > .reserve-cell > .thinking-skeleton {
+  width: calc(var(--space-10) * 2);
+}
+
+td .reserve-cell {
+  display: block;
+}
+
+@media (max-width: 53.75rem) {
+  .reserve-metric,
+  .reserve-action,
+  .data-table .reserve-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+  }
+}
+
 @media (min-width: 53.76rem) {
   .card-wide {
     grid-column: span 2;
