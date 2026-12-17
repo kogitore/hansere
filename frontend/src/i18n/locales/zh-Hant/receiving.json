@@ -1,6 +1,9 @@
 {
   "receiving.title": "待收貨",
   "receiving.views": "待收貨檢視",
+  "receiving.view": "檢視",
+  "receiving.view.table": "表格",
+  "receiving.view.cards": "卡片",
   "receiving.tab.expected": "預計到貨",
   "receiving.tab.order": "依採購單",
   "receiving.group.overdue": "逾期",

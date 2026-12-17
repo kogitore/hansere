@@ -25,6 +25,7 @@ import { bindFilters, idOptions, itemState, labelledOptions, numberParams, picke
 import { ListPager } from '../components/Pagination.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import type { MessageKey } from '../i18n/catalog.ts'
+import { RejectionReasonText } from '../components/rejectionCodes.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { ThinkingGate, nonconformanceListSteps } from '../thinking/index.ts'
 
@@ -138,7 +139,9 @@ export function NonconformancesPage() {
                     <td>
                       <NonconformanceStatusBadge status={row.status} />
                     </td>
-                    <td>{row.reason}</td>
+                    <td>
+                      <RejectionReasonText rejectionReason={row.rejection_reason} reason={row.reason} />
+                    </td>
                     <td className="row-actions">
                       {!core && row.status === 'open' ? (
                         <Button onClick={() => setResponding(row)}>{t('quality.list.respond')}</Button>

@@ -47,6 +47,7 @@ import { ListPager } from '../components/Pagination.tsx'
 import { Money } from '../components/Money.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { ReceiptCorrectionDialog } from '../components/ReceiptCorrectionDialog.tsx'
+import { RejectionCodeFields, focusRejectionField, useRejectionReasons } from '../components/rejectionCodes.tsx'
 import { inspectionModeKey, inspectionModesAtLeast, receivingStatus, suggestedSampleSize } from '../components/receivingCopy.ts'
 import { QueryGate } from '../components/QueryGate.tsx'
 import { useToaster } from '../components/ToastProvider.tsx'
@@ -526,11 +527,14 @@ function ReceiveDialog({
   })
   const [sampleQuantities, setSampleQuantities] = useState<Record<number, number | null>>({})
   const [sampleDefects, setSampleDefects] = useState<Record<number, number | null>>({})
-  const [reasons, setReasons] = useState<Record<number, string>>({})
+  const [reasonIds, setReasonIds] = useState<Record<number, number | null>>({})
+  const [notesByLine, setNotesByLine] = useState<Record<number, string>>({})
+  const [fieldErrors, setFieldErrors] = useState<Record<number, { code: string | null; note: string | null }>>({})
+  const codes = useRejectionReasons()
+  const receiver = useCurrentUser()
   const [warehouseId, setWarehouseId] = useState(String(order.warehouse_id))
   const [shipmentValue, setShipmentValue] = useState(initialShipment === null ? 'none' : String(initialShipment.id))
   const [shipmentDetail, setShipmentDetail] = useState<Shipment | null>(null)
-  const [receivedBy, setReceivedBy] = useState('')
   const [deliveredDate, setDeliveredDate] = useState(() => taipeiToday())
   const [notes, setNotes] = useState('')
   const [inspectionMode, setInspectionMode] = useState<InspectionMode>('full')
@@ -624,12 +628,10 @@ function ReceiveDialog({
       setError({ code: 'validation', message: t('receive.dialog.warehouseMismatch', { warehouse: order.warehouse_code }) })
       return
     }
-    if (receivedBy.trim().length === 0) {
-      setError({ code: 'validation', message: t('receive.dialog.receivedByRequired') })
-      return
-    }
     const shipmentId = shipmentValue === 'none' ? null : Number(shipmentValue)
     const lines: GoodsReceiptCreate['lines'] = []
+    const nextErrors: Record<number, { code: string | null; note: string | null }> = {}
+    let focus: { lineId: number; field: 'code' | 'note' } | null = null
     if (inspectionMode === 'skip') {
       if (shipmentId === null || shipmentDetail === null || shipmentDetail.id !== shipmentId) {
         setError({ code: 'validation', message: t('receive.dialog.skipNeedShipment') })
@@ -644,7 +646,6 @@ function ReceiveDialog({
           purchase_order_line_id: line.purchase_order_line_id,
           quantity: line.quantity,
           quantity_rejected: 0,
-          rejection_reason: null,
         })
       }
     } else {
@@ -684,22 +685,41 @@ function ReceiveDialog({
             setError({ code: 'validation', message: t('receive.dialog.defectsNeedRejected', { sku: line.product_sku }) })
             return
           }
-          lines.push({
-            purchase_order_line_id: line.id,
-            quantity,
-            quantity_rejected: rejected,
-            rejection_reason: blankToNull(reasons[line.id] ?? ''),
-            sample_quantity: sample,
-            sample_defects: defects,
-          })
-        } else {
-          lines.push({
-            purchase_order_line_id: line.id,
-            quantity,
-            quantity_rejected: rejected,
-            rejection_reason: blankToNull(reasons[line.id] ?? ''),
-          })
         }
+        const entry: GoodsReceiptCreate['lines'][number] = {
+          purchase_order_line_id: line.id,
+          quantity,
+          quantity_rejected: rejected,
+        }
+        if (inspectionMode === 'sampling') {
+          entry.sample_quantity = sampleQuantities[line.id] ?? undefined
+          entry.sample_defects = sampleDefects[line.id] ?? 0
+        }
+        if (rejected > 0) {
+          if (codes.status === 'error' || (codes.status === 'ready' && codes.items.length === 0) || codes.status === 'loading') {
+            setFieldErrors({})
+            return
+          }
+          const reasonId = reasonIds[line.id] ?? null
+          const selected = codes.items.find((item) => item.id === reasonId) ?? null
+          const note = (notesByLine[line.id] ?? '').trim()
+          const codeMessage = selected === null ? t('receive.dialog.chooseCode') : null
+          const noteMessage = selected?.requires_note && note.length === 0 ? t('receive.dialog.noteRequired') : null
+          if (codeMessage !== null || noteMessage !== null) {
+            nextErrors[line.id] = { code: codeMessage, note: noteMessage }
+            focus ??= { lineId: line.id, field: codeMessage !== null ? 'code' : 'note' }
+          } else if (selected !== null) {
+            entry.rejection_reason_id = selected.id
+            entry.rejection_note = blankToNull(note)
+          }
+        }
+        if (nextErrors[line.id] === undefined) lines.push(entry)
+      }
+      if (focus !== null) {
+        setFieldErrors(nextErrors)
+        setError(null)
+        focusRejectionField(focus.lineId, focus.field)
+        return
       }
     }
     if (lines.length === 0) {
@@ -707,7 +727,8 @@ function ReceiveDialog({
       return
     }
     const delivered = blankToNull(deliveredDate)
-    const body: GoodsReceiptCreate = { received_by: receivedBy.trim(), shipment_id: shipmentId, lines }
+    setFieldErrors({})
+    const body: GoodsReceiptCreate = { shipment_id: shipmentId, lines }
     if (inspectionMode !== 'full') body.inspection_mode = inspectionMode
     if (delivered !== null) body.delivered_date = delivered
     const note = blankToNull(notes)
@@ -773,7 +794,10 @@ function ReceiveDialog({
             options={shipmentChoices(order)}
           />
           <TextField label={t('receive.dialog.deliveredDate')} type="date" value={deliveredDate} onValueChange={setDeliveredDate} />
-          <TextField label={t('receive.dialog.receivedBy')} value={receivedBy} onValueChange={setReceivedBy} autoComplete="name" />
+          <Field>
+            <FieldLabel>{t('receive.dialog.receivedBy')}</FieldLabel>
+            <p>{receiver.display_name}</p>
+          </Field>
           <Field>
             <FieldLabel>{t('receive.dialog.notes')}</FieldLabel>
             <Textarea value={notes} onValueChange={setNotes} />
@@ -804,8 +828,12 @@ function ReceiveDialog({
               {receivable.length === 0 ? <EmptyState title={t('receive.dialog.empty')} /> : null}
               {receivable.map((line) => {
                 const quantity = quantities[line.id] ?? 0
+                const rejected = rejectedQuantities[line.id] ?? 0
+                const lineErrors = fieldErrors[line.id]
                 return (
-                  <div className="page-stack" key={line.id}>
+                  <div className="card" key={line.id}>
+                    <h3>{t('common.codeName', { code: line.product_sku, name: line.product_name })}</h3>
+                    <p>{t('receive.dialog.remaining', { quantity: formatQuantity(line.quantity_remaining) })}</p>
                     <IntegerField
                       label={t('receive.dialog.quantityFor', { sku: line.product_sku })}
                       value={quantities[line.id] ?? null}
@@ -814,8 +842,8 @@ function ReceiveDialog({
                       onValueChange={(next) => {
                         setQuantities((current) => ({ ...current, [line.id]: next }))
                         setRejectedQuantities((current) => {
-                          const rejected = current[line.id]
-                          if (next === null || rejected === null || rejected === undefined || rejected <= next) return current
+                          const currentRejected = current[line.id]
+                          if (next === null || currentRejected === null || currentRejected === undefined || currentRejected <= next) return current
                           return { ...current, [line.id]: next }
                         })
                       }}
@@ -827,11 +855,25 @@ function ReceiveDialog({
                       max={quantities[line.id] ?? 0}
                       onValueChange={(next) => setRejectedQuantities((current) => ({ ...current, [line.id]: next }))}
                     />
-                    <TextField
-                      label={t('receive.dialog.reasonFor', { sku: line.product_sku })}
-                      value={reasons[line.id] ?? ''}
-                      onValueChange={(reason) => setReasons((current) => ({ ...current, [line.id]: reason }))}
-                    />
+                    {rejected !== null && rejected > 0 ? (
+                      <RejectionCodeFields
+                        sku={line.product_sku}
+                        lineId={line.id}
+                        codes={codes}
+                        reasonId={reasonIds[line.id] ?? null}
+                        note={notesByLine[line.id] ?? ''}
+                        codeError={lineErrors?.code ?? null}
+                        noteError={lineErrors?.note ?? null}
+                        onReasonId={(reasonId) => {
+                          setReasonIds((current) => ({ ...current, [line.id]: reasonId }))
+                          setFieldErrors((current) => ({ ...current, [line.id]: { code: null, note: current[line.id]?.note ?? null } }))
+                        }}
+                        onNote={(note) => {
+                          setNotesByLine((current) => ({ ...current, [line.id]: note }))
+                          setFieldErrors((current) => ({ ...current, [line.id]: { code: current[line.id]?.code ?? null, note: null } }))
+                        }}
+                      />
+                    ) : null}
                     {inspectionMode === 'sampling' ? (
                       <>
                         <p>{t('receive.dialog.suggestedSample', { n: fmt.quantity(suggestedSampleSize(quantity ?? 0, samplePercent)) })}</p>
@@ -866,7 +908,7 @@ function ReceiveDialog({
             </>
           )}
           {thinking.steps.length > 0 ? <ThinkingSteps steps={thinking.steps} /> : null}
-          <ErrorAlert error={error} />
+          <ErrorAlert error={error ?? (codes.status === 'error' ? codes.error : null)} />
           <div className="form-actions">
             <DialogClose type="button">{t('receive.dialog.cancel')}</DialogClose>
             <button

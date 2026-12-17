@@ -1,6 +1,9 @@
 {
   "receiving.title": "Inbound",
   "receiving.views": "Inbound views",
+  "receiving.view": "View",
+  "receiving.view.table": "Table",
+  "receiving.view.cards": "Cards",
   "receiving.tab.expected": "Expected",
   "receiving.tab.order": "By order",
   "receiving.group.overdue": "Overdue",

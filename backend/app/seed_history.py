@@ -73,6 +73,54 @@ class ReceiptPlan:
     received: date
 
 
+@dataclass(frozen=True)
+class DefaultRejectionReason:
+    code: str
+    name: str
+    requires_note: bool
+    is_active: bool
+    sort_order: int
+
+
+DEFAULT_REJECTION_REASONS = (
+    DefaultRejectionReason(
+        code="DMG",
+        name="破損",
+        requires_note=False,
+        is_active=True,
+        sort_order=10,
+    ),
+    DefaultRejectionReason(
+        code="WRONG",
+        name="錯料",
+        requires_note=False,
+        is_active=True,
+        sort_order=20,
+    ),
+    DefaultRejectionReason(
+        code="OVER",
+        name="多送",
+        requires_note=False,
+        is_active=True,
+        sort_order=30,
+    ),
+    DefaultRejectionReason(
+        code="QUAL",
+        name="品質不良",
+        requires_note=False,
+        is_active=True,
+        sort_order=40,
+    ),
+    DefaultRejectionReason(
+        code="OTHER",
+        name="其他",
+        requires_note=True,
+        is_active=True,
+        sort_order=90,
+    ),
+)
+
+
 PROFILES = (
     SupplierProfile(
         "ACME",
@@ -145,7 +193,29 @@ _METHOD_BY_SUPPLIER = {
 }
 
 
+def _ensure_default_rejection_reasons(session: Session) -> None:
+    present = set(session.scalars(select(tables.RejectionReason.code)).all())
+    missing = tuple(spec for spec in DEFAULT_REJECTION_REASONS if spec.code not in present)
+    if not missing:
+        return
+    now = datetime.now(UTC)
+    for spec in missing:
+        session.add(
+            tables.RejectionReason(
+                code=spec.code,
+                name=spec.name,
+                requires_note=spec.requires_note,
+                is_active=spec.is_active,
+                sort_order=spec.sort_order,
+                created_at=now,
+                updated_at=now,
+            )
+        )
+    session.flush()
+
+
 def seed_history(session: Session) -> tuple[int, int]:
+    _ensure_default_rejection_reasons(session)
     if _marker_id(session) is not None:
         return 0, _history_count(session)
     suppliers = tuple(_require_supplier(session, profile.code) for profile in PROFILES)
@@ -590,6 +660,7 @@ def _write_receipt(
         received_at=received_at,
         delivered_date=plan.received,
         received_by=core.display_name,
+        received_by_user_id=core.id,
         created_at=received_at,
         shipment_id=shipment.id,
     )
@@ -622,6 +693,16 @@ def _write_receipt(
     session.flush()
 
 
+def _active_reason_id(session: Session) -> int:
+    code = DEFAULT_REJECTION_REASONS[0].code
+    reason_id = session.scalar(
+        select(tables.RejectionReason.id).where(tables.RejectionReason.code == code)
+    )
+    if reason_id is None:
+        raise RuntimeError(f"seed rejection code {code} is missing")
+    return int(reason_id)
+
+
 def _write_ncr(
     session: Session,
     receipt_line: tables.GoodsReceiptLine,
@@ -635,6 +716,7 @@ def _write_ncr(
         goods_receipt_line_id=receipt_line.id,
         supplier_id=supplier.id,
         quantity=quantity,
+        rejection_reason_id=_active_reason_id(session),
         reason="Rejected at receipt",
         status=NonconformanceStatus.OPEN,
         created_by_user_id=core.id,

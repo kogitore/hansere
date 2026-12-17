@@ -523,6 +523,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rejection-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        
+        get: operations["list_rejection_reasons"];
+        put?: never;
+        
+        post: operations["create_rejection_reason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rejection-reasons/{rejection_reason_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        
+        patch: operations["update_rejection_reason"];
+        trace?: never;
+    };
     "/api/shipments": {
         parameters: {
             query?: never;
@@ -1389,12 +1424,12 @@ export interface components {
             
             quantity: number;
             
+            rejection_reason_id?: number | null;
+            
             reason?: string | null;
         };
         
         GoodsReceiptCreate: {
-            
-            received_by: string;
             
             delivered_date?: string | null;
             
@@ -1437,7 +1472,9 @@ export interface components {
             
             quantity_rejected?: number;
             
-            rejection_reason?: string | null;
+            rejection_reason_id?: number | null;
+            
+            rejection_note?: string | null;
             
             sample_quantity?: number | null;
             
@@ -1655,8 +1692,9 @@ export interface components {
             product_sku: string;
             
             quantity: number;
+            rejection_reason: components["schemas"]["RejectionReasonRef"] | null;
             
-            reason: string;
+            reason: string | null;
             status: components["schemas"]["NonconformanceStatus"];
             
             supplier_response: string | null;
@@ -1674,7 +1712,9 @@ export interface components {
             
             quantity: number;
             
-            reason: string;
+            rejection_reason_id: number;
+            
+            note?: string | null;
         };
         
         NonconformanceResponse: {
@@ -2277,6 +2317,50 @@ export interface components {
             sample_percent: number;
             
             new_supplier_days: number;
+        };
+        
+        RejectionReason: {
+            
+            id: number;
+            
+            code: string;
+            
+            name: string;
+            
+            requires_note: boolean;
+            
+            is_active: boolean;
+            
+            sort_order: number;
+        };
+        
+        RejectionReasonCreate: {
+            
+            code: string;
+            
+            name: string;
+            
+            requires_note: boolean;
+            
+            sort_order: number;
+        };
+        
+        RejectionReasonRef: {
+            
+            code: string;
+            
+            name: string;
+        };
+        
+        RejectionReasonUpdate: {
+            
+            name?: string | null;
+            
+            requires_note?: boolean | null;
+            
+            is_active?: boolean | null;
+            
+            sort_order?: number | null;
         };
         
         ResolvedReceivingMode: {
@@ -5029,6 +5113,168 @@ export interface operations {
             };
             
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rejection_reasons: {
+        parameters: {
+            query?: {
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RejectionReason"][];
+                };
+            };
+            
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rejection_reason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectionReasonCreate"];
+            };
+        };
+        responses: {
+            
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RejectionReason"];
+                };
+            };
+            
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rejection_reason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rejection_reason_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectionReasonUpdate"];
+            };
+        };
+        responses: {
+            
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RejectionReason"];
+                };
+            };
+            
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

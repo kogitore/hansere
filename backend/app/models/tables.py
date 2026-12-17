@@ -241,7 +241,10 @@ class GoodsReceipt(IdentityMixin, Base):
         server_default=func.now(),
     )
     delivered_date: Mapped[date] = mapped_column(Date)
-    received_by: Mapped[str] = mapped_column(String(100))
+    received_by: Mapped[str] = mapped_column(String(200))
+    received_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"),
+    )
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = created_at_column()
     shipment_id: Mapped[int | None] = mapped_column(
@@ -256,6 +259,7 @@ class GoodsReceipt(IdentityMixin, Base):
 
     purchase_order: Mapped[PurchaseOrder] = relationship(back_populates="receipts")
     warehouse: Mapped[Warehouse] = relationship()
+    received_by_user: Mapped[User | None] = relationship()
     lines: Mapped[list[GoodsReceiptLine]] = relationship(
         back_populates="goods_receipt",
         cascade="all, delete-orphan",
@@ -656,6 +660,19 @@ class PoChangeRequest(IdentityMixin, Base):
     decided_by: Mapped[User | None] = relationship(foreign_keys=[decided_by_user_id])
 
 
+class RejectionReason(IdentityMixin, Base):
+    __tablename__ = "rejection_reasons"
+    __table_args__ = (CheckConstraint("code ~ '^[A-Z0-9-]{1,16}$'", name="code_format"),)
+
+    code: Mapped[str] = mapped_column(String(16), unique=True)
+    name: Mapped[str] = mapped_column(String(100))
+    requires_note: Mapped[bool] = mapped_column(Boolean, server_default=sa_false())
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default=sa_true())
+    sort_order: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+
+
 class Nonconformance(IdentityMixin, Base):
     __tablename__ = "nonconformances"
     __table_args__ = (
@@ -677,7 +694,11 @@ class Nonconformance(IdentityMixin, Base):
         index=True,
     )
     quantity: Mapped[int] = mapped_column(Integer)
-    reason: Mapped[str] = mapped_column(Text)
+    rejection_reason_id: Mapped[int | None] = mapped_column(
+        ForeignKey("rejection_reasons.id", ondelete="RESTRICT"),
+        index=True,
+    )
+    reason: Mapped[str | None] = mapped_column(Text)
     status: Mapped[NonconformanceStatus] = mapped_column(
         String(32),
         server_default=text("'open'"),
@@ -693,6 +714,7 @@ class Nonconformance(IdentityMixin, Base):
 
     goods_receipt_line: Mapped[GoodsReceiptLine] = relationship()
     supplier: Mapped[Supplier] = relationship()
+    rejection_reason: Mapped[RejectionReason | None] = relationship()
     created_by: Mapped[User] = relationship()
 
 

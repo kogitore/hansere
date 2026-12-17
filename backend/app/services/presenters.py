@@ -398,6 +398,14 @@ def nonconformance_out(row: tables.Nonconformance) -> schemas.Nonconformance:
         product_id=receipt_line.product_id,
         product_sku=receipt_line.product.sku,
         quantity=row.quantity,
+        rejection_reason=(
+            None
+            if row.rejection_reason is None
+            else schemas.RejectionReasonRef(
+                code=row.rejection_reason.code,
+                name=row.rejection_reason.name,
+            )
+        ),
         reason=row.reason,
         status=row.status,
         supplier_response=row.supplier_response,

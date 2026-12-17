@@ -641,7 +641,8 @@ class GoodsReceiptLineInput(BaseModel):
     purchase_order_line_id: int
     quantity: int = Field(gt=0)
     quantity_rejected: int = Field(default=0, ge=0, json_schema_extra=omit_schema_default)
-    rejection_reason: str | None = None
+    rejection_reason_id: int | None = None
+    rejection_note: str | None = None
     sample_quantity: int | None = None
     sample_defects: int | None = None
 
@@ -649,11 +650,17 @@ class GoodsReceiptLineInput(BaseModel):
     def reject_rejected_above_quantity(self) -> Self:
         if self.quantity_rejected > self.quantity:
             raise ValueError("quantity_rejected must be less than or equal to quantity")
+        if self.quantity_rejected > 0:
+            if self.rejection_reason_id is None:
+                raise ValueError(
+                    "rejection_reason_id is required when quantity_rejected is above 0"
+                )
+        elif self.rejection_reason_id is not None or self.rejection_note is not None:
+            raise ValueError("rejection fields are only allowed when quantity_rejected is above 0")
         return self
 
 
 class GoodsReceiptCreate(BaseModel):
-    received_by: str = Field(min_length=1, max_length=100)
     delivered_date: date | None = None
     notes: str | None = None
     shipment_id: int | None = None
@@ -692,7 +699,16 @@ class GoodsReceiptCorrectionLineInput(BaseModel):
     goods_receipt_line_id: int
     kind: CorrectionKind
     quantity: int = Field(gt=0)
+    rejection_reason_id: int | None = None
     reason: str | None = None
+
+    @model_validator(mode="after")
+    def reject_reason_for_kind(self) -> Self:
+        if self.kind == CorrectionKind.REJECTION and self.rejection_reason_id is None:
+            raise ValueError("rejection_reason_id is required for a rejection")
+        if self.kind == CorrectionKind.SHORTAGE and self.rejection_reason_id is not None:
+            raise ValueError("rejection_reason_id is not allowed for a shortage")
+        return self
 
 
 class GoodsReceiptCorrectionCreate(BaseModel):
@@ -886,10 +902,64 @@ class ChangeRequest(APIModel):
     updated_at: Timestamp
 
 
+_REJECTION_CODE = re.compile(r"^[A-Z0-9-]{1,16}$")
+
+
+def _rejection_code(value: object) -> str:
+    if not isinstance(value, str):
+        raise ValueError("invalid rejection code")
+    code = value.strip().upper()
+    if _REJECTION_CODE.fullmatch(code) is None:
+        raise ValueError("invalid rejection code")
+    return code
+
+
+def _trimmed_name(value: object) -> str:
+    if not isinstance(value, str):
+        raise ValueError("invalid name")
+    name = value.strip()
+    if not name or len(name) > 100:
+        raise ValueError("invalid name")
+    return name
+
+
+RejectionCode = Annotated[str, BeforeValidator(_rejection_code)]
+RejectionName = Annotated[str, BeforeValidator(_trimmed_name)]
+
+
+class RejectionReasonRef(APIModel):
+    code: str
+    name: str
+
+
+class RejectionReason(APIModel):
+    id: int
+    code: str
+    name: str
+    requires_note: bool
+    is_active: bool
+    sort_order: int
+
+
+class RejectionReasonCreate(BaseModel):
+    code: RejectionCode
+    name: RejectionName
+    requires_note: bool = False
+    sort_order: int = 0
+
+
+class RejectionReasonUpdate(BaseModel):
+    name: RejectionName | None = None
+    requires_note: bool | None = None
+    is_active: bool | None = None
+    sort_order: int | None = None
+
+
 class NonconformanceCreate(BaseModel):
     goods_receipt_line_id: int
     quantity: int = Field(gt=0)
-    reason: str = Field(min_length=1)
+    rejection_reason_id: int
+    note: str | None = None
 
 
 class NonconformanceResponse(BaseModel):
@@ -909,7 +979,8 @@ class Nonconformance(APIModel):
     product_id: int
     product_sku: str
     quantity: int
-    reason: str
+    rejection_reason: RejectionReasonRef | None
+    reason: str | None
     status: NonconformanceStatus
     supplier_response: str | None
     responded_at: Timestamp | None

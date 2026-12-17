@@ -14,6 +14,8 @@
   "errors.insufficient_on_hand": "On-hand stock is too low",
   "errors.exceeds_rejected": "The quantity exceeds the rejected quantity",
   "errors.duplicate_code": "This code already exists",
+  "errors.invalid_rejection_reason": "That rejection code is missing or inactive",
+  "errors.rejection_note_required": "This rejection code requires a note",
   "errors.duplicate_sku": "This SKU already exists",
   "errors.duplicate_approved_supplier": "This approved supplier already exists",
   "errors.inactive_shipping_method": "That shipping method is inactive",

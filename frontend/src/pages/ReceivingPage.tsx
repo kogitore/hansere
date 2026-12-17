@@ -1,4 +1,5 @@
 import { Button } from '@ui-sdk/react/button'
+import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import { Link, useSearchParams } from 'react-router'
 import { client, type PurchaseOrderSummary, type ShipmentSummary } from '../api/client.ts'
@@ -13,6 +14,12 @@ import { useI18n } from '../i18n/I18nProvider.tsx'
 import { Skeleton } from '../thinking/Skeleton.tsx'
 
 type TabId = 'expected' | 'order'
+type QueueView = 'table' | 'cards'
+const viewKey = 'hansere.receiving.view'
+
+function storedView(): QueueView {
+  return localStorage.getItem(viewKey) === 'cards' ? 'cards' : 'table'
+}
 type GroupId = 'overdue' | 'today' | 'next' | 'later' | 'none'
 type ShipmentPage = { items: ShipmentSummary[]; total: number }
 type OrderPage = { items: PurchaseOrderSummary[]; total: number }
@@ -29,6 +36,8 @@ export function ReceivingPage() {
   const { t } = useI18n()
   const [params, setParams] = useSearchParams()
   const tab: TabId = params.get('tab') === 'order' ? 'order' : 'expected'
+  const requested = params.get('view')
+  const view: QueueView = requested === 'cards' || requested === 'table' ? requested : storedView()
   const shipments = useApi(
     (signal) =>
       client.GET('/api/shipments', {
@@ -53,26 +62,44 @@ export function ReceivingPage() {
     setParams(updated)
   }
 
+  function selectView(next: QueueView | null) {
+    if (next === null) return
+    const updated = new URLSearchParams(params)
+    if (next === 'cards') updated.set('view', 'cards')
+    else updated.delete('view')
+    localStorage.setItem(viewKey, next)
+    setParams(updated)
+  }
+
   return (
     <div className="page-stack">
-      <PageHeader title={t('receiving.title')} />
+      <PageHeader
+        title={t('receiving.title')}
+        actions={
+          <SegmentedControl aria-label={t('receiving.view')} value={view} onValueChange={selectView}>
+            <SegmentedControlIndicator />
+            <SegmentedControlItem value="table">{t('receiving.view.table')}</SegmentedControlItem>
+            <SegmentedControlItem value="cards">{t('receiving.view.cards')}</SegmentedControlItem>
+          </SegmentedControl>
+        }
+      />
       <Tabs value={tab} onValueChange={(value) => { if (value === 'expected' || value === 'order') select(value) }}>
         <TabsList aria-label={t('receiving.views')}>
           <TabsTab value="expected">{t('receiving.tab.expected')}</TabsTab>
           <TabsTab value="order">{t('receiving.tab.order')}</TabsTab>
         </TabsList>
         <TabsPanel value="expected">
-          {tab === 'expected' ? <ExpectedQueue query={shipments} onByOrder={() => select('order')} /> : null}
+          {tab === 'expected' ? <ExpectedQueue query={shipments} view={view} onByOrder={() => select('order')} /> : null}
         </TabsPanel>
-        <TabsPanel value="order">{tab === 'order' ? <OrderQueue query={orders} /> : null}</TabsPanel>
+        <TabsPanel value="order">{tab === 'order' ? <OrderQueue query={orders} view={view} /> : null}</TabsPanel>
       </Tabs>
     </div>
   )
 }
 
-function ExpectedQueue({ query, onByOrder }: { query: ApiState<ShipmentPage>; onByOrder: () => void }) {
+function ExpectedQueue({ query, view, onByOrder }: { query: ApiState<ShipmentPage>; view: QueueView; onByOrder: () => void }) {
   const { t } = useI18n()
-  if (query.status === 'loading') return <QueueLoading label={t('receiving.loadingInbound')} columns={6} />
+  if (query.status === 'loading') return <QueueLoading label={t('receiving.loadingInbound')} columns={6} cards={view === 'cards'} />
   if (query.status === 'error') return <ErrorAlert error={query.error} />
   const rows = query.data?.items ?? []
   if (rows.length === 0) {
@@ -100,12 +127,31 @@ function ExpectedQueue({ query, onByOrder }: { query: ApiState<ShipmentPage>; on
         if (members === undefined || members.length === 0) return null
         const sorted = [...members].sort(compareShipments)
         return (
-          <section className="section-block" key={group.id}>
+          <section className="page-section receiving-group" key={group.id}>
             <header>
               <h2>
                 {t(group.label)} {sorted.length}
               </h2>
             </header>
+            {view === 'cards' ? (
+              <div className="receiving-cards">
+                {sorted.map((row) => (
+                  <article className="card" key={row.id}>
+                    <h3>{row.shipment_number}</h3>
+                    <p><Link to={`/purchase-orders/${row.purchase_order_id}`}>{row.po_number}</Link></p>
+                    <p>{row.supplier_name}</p>
+                    <p>{row.shipping_method_name}</p>
+                    <p>
+                      {etaText(row.eta_earliest_date, row.eta_latest_date)}
+                      {group.id === 'overdue' ? <span className="badge badge-overdue">{t('receiving.overdue')}</span> : null}
+                    </p>
+                    <Button className="receiving-card-action" type="button" aria-label={t('receiving.receive', { number: row.shipment_number })} render={<Link to={`/purchase-orders/${row.purchase_order_id}?receive=${row.id}`} />}>
+                      {t('receiving.columnAction')}
+                    </Button>
+                  </article>
+                ))}
+              </div>
+            ) : (
             <DataTable caption={t('receiving.caption.expected')}>
               <thead>
                 <tr>
@@ -139,6 +185,7 @@ function ExpectedQueue({ query, onByOrder }: { query: ApiState<ShipmentPage>; on
                 ))}
               </tbody>
             </DataTable>
+            )}
           </section>
         )
       })}
@@ -147,14 +194,33 @@ function ExpectedQueue({ query, onByOrder }: { query: ApiState<ShipmentPage>; on
   )
 }
 
-function OrderQueue({ query }: { query: ApiState<OrderPage> }) {
+function OrderQueue({ query, view }: { query: ApiState<OrderPage>; view: QueueView }) {
   const { t } = useI18n()
-  if (query.status === 'loading') return <QueueLoading label={t('receiving.loadingOrders')} columns={6} />
+  if (query.status === 'loading') return <QueueLoading label={t('receiving.loadingOrders')} columns={6} cards={view === 'cards'} />
   if (query.status === 'error') return <ErrorAlert error={query.error} />
   const rows = [...(query.data?.items ?? [])].sort(compareOrders)
   if (rows.length === 0) return <EmptyState title={t('receiving.orderEmpty')} />
   return (
     <div className="page-stack">
+      {view === 'cards' ? (
+        <div className="receiving-cards">
+          {rows.map((row) => (
+            <article className="card" key={row.id}>
+              <h3><Link to={`/purchase-orders/${row.id}`}>{row.po_number}</Link></h3>
+              <p>{row.supplier_name}</p>
+              <p>{row.warehouse_code}</p>
+              <p>{formatDate(row.need_by_date)}</p>
+              <p>
+                {formatQuantity(row.total_quantity_received)} / {formatQuantity(row.total_quantity_ordered)}
+                <progress max={Math.max(row.total_quantity_ordered, 1)} value={row.total_quantity_received} />
+              </p>
+              <Button className="receiving-card-action" type="button" aria-label={t('receiving.receive', { number: row.po_number })} render={<Link to={`/purchase-orders/${row.id}?receive=order`} />}>
+                {t('receiving.columnAction')}
+              </Button>
+            </article>
+          ))}
+        </div>
+      ) : (
       <DataTable caption={t('receiving.caption.orders')}>
         <thead>
           <tr>
@@ -187,12 +253,27 @@ function OrderQueue({ query }: { query: ApiState<OrderPage> }) {
           ))}
         </tbody>
       </DataTable>
+      )}
       <OmittedNote total={query.data?.total ?? rows.length} shown={rows.length} to="/purchase-orders" label={t('nav.purchaseOrders')} />
     </div>
   )
 }
 
-function QueueLoading({ label, columns }: { label: string; columns: number }) {
+function QueueLoading({ label, columns, cards }: { label: string; columns: number; cards: boolean }) {
+  if (cards) {
+    return (
+      <div>
+        <p role="status">{label}</p>
+        <div className="receiving-cards">
+          {['a', 'b', 'c'].map((key) => (
+            <div className="card" key={key}>
+              <Skeleton />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
   return (
     <div>
       <p role="status">{label}</p>

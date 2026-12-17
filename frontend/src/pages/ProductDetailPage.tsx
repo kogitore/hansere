@@ -23,6 +23,7 @@ import { Money } from '../components/Money.tsx'
 import { ListPager } from '../components/Pagination.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { QueryGate } from '../components/QueryGate.tsx'
+import { RejectionReasonText } from '../components/rejectionCodes.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { ProductDialog } from './ProductsPage.tsx'
 
@@ -407,7 +408,9 @@ export function ProductDetailPage() {
                         <td>{row.ncr_number}</td>
                         <td>{row.supplier_name}</td>
                         <td>{formatQuantity(row.quantity)}</td>
-                        <td>{row.reason}</td>
+                        <td>
+                          <RejectionReasonText rejectionReason={row.rejection_reason} reason={row.reason} />
+                        </td>
                       </tr>
                     ))}
                   </tbody>

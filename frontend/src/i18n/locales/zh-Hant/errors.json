@@ -14,6 +14,8 @@
   "errors.insufficient_on_hand": "現有庫存不足",
   "errors.exceeds_rejected": "數量超過拒收數量",
   "errors.duplicate_code": "這個代碼已經存在",
+  "errors.invalid_rejection_reason": "這個驗退代碼不存在或已停用",
+  "errors.rejection_note_required": "這個驗退代碼必須填寫說明",
   "errors.duplicate_sku": "這個 SKU 已經存在",
   "errors.duplicate_approved_supplier": "這個合格供應商已經存在",
   "errors.inactive_shipping_method": "這個運送方式已停用",

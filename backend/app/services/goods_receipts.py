@@ -22,9 +22,9 @@ from app.services.nonconformances import insert_nonconformance
 from app.services.numbering import format_receipt_number, temporary_document_number
 from app.services.pagination import page, paginate_scalars
 from app.services.presenters import goods_receipt_out, goods_receipt_summary_out
+from app.services.rejection_reasons import require_active_reason
 from app.services.transactions import write_transaction
 
-_CORRECTION_REJECTION_REASON = "事後補登拒收"
 _RECEIPT_OPTIONS = (
     joinedload(tables.GoodsReceipt.purchase_order),
     selectinload(tables.GoodsReceipt.lines).joinedload(tables.GoodsReceiptLine.product),
@@ -150,6 +150,17 @@ def _receive(
         )
     if payload.inspection_mode == InspectionMode.SKIP:
         _require_skip_quantities(session, shipment, payload)
+    coded_lines: list[tuple[schemas.GoodsReceiptLineInput, int | None, str | None]] = []
+    for input_line in payload.lines:
+        if input_line.quantity_rejected > 0:
+            reason, note = require_active_reason(
+                session,
+                input_line.rejection_reason_id,
+                input_line.rejection_note,
+            )
+            coded_lines.append((input_line, reason.id, note))
+        else:
+            coded_lines.append((input_line, None, None))
     product_ids = [by_id[line.purchase_order_line_id].product_id for line in payload.lines]
     products = session.scalars(
         select(tables.Product).where(tables.Product.id.in_(product_ids))
@@ -161,7 +172,8 @@ def _receive(
         warehouse_id=po.warehouse_id,
         received_at=now,
         delivered_date=delivered,
-        received_by=payload.received_by,
+        received_by=user.display_name,
+        received_by_user_id=user.id,
         notes=payload.notes,
         shipment=shipment,
         inspection_mode=payload.inspection_mode,
@@ -170,7 +182,7 @@ def _receive(
     session.add(receipt)
     session.flush()
     receipt.receipt_number = format_receipt_number(receipt.id, now)
-    for input_line in payload.lines:
+    for input_line, rejection_reason_id, rejection_note in coded_lines:
         po_line = by_id[input_line.purchase_order_line_id]
         product = product_by_id[po_line.product_id]
         accepted = input_line.quantity - input_line.quantity_rejected
@@ -204,7 +216,8 @@ def _receive(
                 goods_receipt_line=gr_line,
                 supplier=po.supplier,
                 quantity=input_line.quantity_rejected,
-                reason=_rejection_reason(input_line.rejection_reason),
+                reason=rejection_note,
+                rejection_reason_id=rejection_reason_id,
                 created_by_user_id=user.id,
                 now=now,
             )
@@ -356,20 +369,34 @@ def _correct(
                 "insufficient_on_hand", "on-hand quantity is less than the correction"
             )
     now = datetime.now(UTC)
-    po_by_id = {line.id: line for line in po_lines}
+    coded_corrections: list[tuple[int, str | None] | None] = []
     for item in payload.lines:
+        if item.kind != CorrectionKind.REJECTION:
+            coded_corrections.append(None)
+            continue
+        reason, note = require_active_reason(session, item.rejection_reason_id, item.reason)
+        coded_corrections.append((reason.id, note))
+    po_by_id = {line.id: line for line in po_lines}
+    for item, coded in zip(payload.lines, coded_corrections, strict=True):
         row = by_line[item.goods_receipt_line_id]
         quantity = item.quantity
         reason = None if item.reason is None or item.reason.strip() == "" else item.reason.strip()
         nonconformance_id = None
         if item.kind == CorrectionKind.REJECTION:
+            if coded is None:
+                raise ConflictError(
+                    "invalid_rejection_reason",
+                    "rejection reason is missing or inactive",
+                )
+            rejection_reason_id, reason = coded
             row.quantity_rejected += quantity
             nonconformance = insert_nonconformance(
                 session,
                 goods_receipt_line=row,
                 supplier=supplier,
                 quantity=quantity,
-                reason=reason or _CORRECTION_REJECTION_REASON,
+                reason=reason,
+                rejection_reason_id=rejection_reason_id,
                 created_by_user_id=user.id,
                 now=now,
             )
@@ -446,11 +473,6 @@ def _require_skip_quantities(
             "skip_requires_shipment_quantities",
             "skip receipt lines must match the shipment quantities with no rejections",
         )
-
-
-def _rejection_reason(value: str | None) -> str:
-    trimmed = "" if value is None else value.strip()
-    return trimmed or "Rejected at receipt"
 
 
 def _add_on_hand(session: Session, product_id: int, warehouse_id: int, quantity: int) -> int:

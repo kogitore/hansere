@@ -12,6 +12,7 @@ from app.services.filters import apply_filters, one_of, related_in
 from app.services.numbering import format_ncr_number, temporary_document_number
 from app.services.pagination import page, paginate_scalars
 from app.services.presenters import nonconformance_out
+from app.services.rejection_reasons import require_active_reason
 from app.services.transactions import write_transaction
 
 _NCR_OPTIONS = (
@@ -22,6 +23,7 @@ _NCR_OPTIONS = (
     joinedload(tables.Nonconformance.goods_receipt_line)
     .joinedload(tables.GoodsReceiptLine.goods_receipt)
     .joinedload(tables.GoodsReceipt.purchase_order),
+    joinedload(tables.Nonconformance.rejection_reason),
 )
 
 
@@ -84,6 +86,11 @@ def create_nonconformance(
                 tables.Nonconformance.goods_receipt_line_id == line.id
             )
         )
+        reason, note = require_active_reason(
+            session,
+            payload.rejection_reason_id,
+            payload.note,
+        )
         if payload.quantity + int(recorded or 0) > line.quantity_rejected:
             raise ConflictError(
                 "exceeds_rejected",
@@ -95,7 +102,8 @@ def create_nonconformance(
             goods_receipt_line=line,
             supplier=line.goods_receipt.purchase_order.supplier,
             quantity=payload.quantity,
-            reason=payload.reason,
+            reason=note,
+            rejection_reason_id=reason.id,
             created_by_user_id=user.id,
             now=now,
         )
@@ -154,15 +162,17 @@ def insert_nonconformance(
     goods_receipt_line: tables.GoodsReceiptLine,
     supplier: tables.Supplier,
     quantity: int,
-    reason: str,
+    reason: str | None,
     created_by_user_id: int,
     now: datetime,
+    rejection_reason_id: int | None = None,
 ) -> tables.Nonconformance:
     row = tables.Nonconformance(
         ncr_number=temporary_document_number(),
         goods_receipt_line=goods_receipt_line,
         supplier=supplier,
         quantity=quantity,
+        rejection_reason_id=rejection_reason_id,
         reason=reason,
         status=NonconformanceStatus.OPEN,
         created_by_user_id=created_by_user_id,

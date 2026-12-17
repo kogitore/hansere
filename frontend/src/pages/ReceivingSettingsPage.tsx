@@ -1,17 +1,24 @@
+import { Field, FieldLabel } from '@ui-sdk/react/field'
+import { Input } from '@ui-sdk/react/input'
 import { useState } from 'react'
 import {
   client,
   type ErrorResponse,
   type ReceivingMode,
   type ReceivingSettings,
+  type RejectionReason,
   type SupplierReceivingMode,
 } from '../api/client.ts'
 import { useApi } from '../components/apiQuery.ts'
+import { AppSwitch } from '../components/AppSwitch.tsx'
+import { ActiveBadge } from '../components/badges.tsx'
 import { DataTable } from '../components/DataTable.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { settle } from '../components/errors.ts'
 import { ChoiceField, IntegerField, TextField } from '../components/fields.tsx'
+import { FormDialog } from '../components/FormDialog.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { useRejectionReasons } from '../components/rejectionCodes.tsx'
 import { receivingModeKey, receivingStatus } from '../components/receivingCopy.ts'
 import { textOrDash } from '../components/format.ts'
 import { useToaster } from '../components/ToastProvider.tsx'
@@ -140,6 +147,7 @@ export function ReceivingSettingsPage() {
                 ))}
               </tbody>
             </DataTable>
+            <RejectionCodesSection />
           </>
         )}
       </ThinkingGate>
@@ -243,5 +251,156 @@ function CompanyForm({
         </button>
       </div>
     </form>
+  )
+}
+
+function RejectionCodesSection() {
+  const { t } = useI18n()
+  const codes = useRejectionReasons(true)
+  const [dialog, setDialog] = useState<RejectionReason | null | undefined>(undefined)
+  const [actionError, setActionError] = useState<ErrorResponse | null>(null)
+
+  async function setActive(row: RejectionReason, isActive: boolean) {
+    setActionError(null)
+    const result = await settle<RejectionReason>(
+      client.PATCH('/api/rejection-reasons/{rejection_reason_id}', {
+        params: { path: { rejection_reason_id: row.id } },
+        body: { is_active: isActive },
+      }),
+    )
+    if ('error' in result) {
+      setActionError(result.error)
+      return
+    }
+    codes.reload()
+  }
+
+  return (
+    <section>
+      <h2>{t('receive.codes.title')}</h2>
+      <button className="solid-button" type="button" onClick={() => setDialog(null)}>
+        {t('receive.codes.add')}
+      </button>
+      <ErrorAlert error={actionError ?? (codes.status === 'error' ? codes.error : null)} />
+      {codes.status !== 'ready' ? null : (
+        <DataTable caption={t('receive.codes.title')}>
+          <thead>
+            <tr>
+              <th scope="col">{t('common.code')}</th>
+              <th scope="col">{t('common.name')}</th>
+              <th scope="col">{t('receive.codes.noteRequired')}</th>
+              <th scope="col">{t('common.status')}</th>
+              <th scope="col">{t('common.actions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {codes.items.map((row) => (
+              <tr key={row.id}>
+                <td>{row.code}</td>
+                <td>{row.name}</td>
+                <td>{row.requires_note ? t('common.yes') : t('common.no')}</td>
+                <td><ActiveBadge active={row.is_active} /></td>
+                <td className="row-actions">
+                  <button type="button" aria-label={t('receive.codes.edit', { code: row.code })} onClick={() => setDialog(row)}>
+                    {t('receive.codes.editAction')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={
+                      row.is_active
+                        ? t('receive.codes.deactivate', { code: row.code })
+                        : t('receive.codes.activate', { code: row.code })
+                    }
+                    onClick={() => void setActive(row, !row.is_active)}
+                  >
+                    {row.is_active ? t('receive.codes.deactivateAction') : t('receive.codes.activateAction')}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      )}
+      {dialog === undefined ? null : (
+        <RejectionCodeDialog
+          reason={dialog}
+          onOpenChange={(open) => {
+            if (!open) setDialog(undefined)
+          }}
+          onSaved={() => {
+            setDialog(undefined)
+            codes.reload()
+          }}
+        />
+      )}
+    </section>
+  )
+}
+
+function RejectionCodeDialog({
+  reason,
+  onOpenChange,
+  onSaved,
+}: {
+  reason: RejectionReason | null
+  onOpenChange: (open: boolean) => void
+  onSaved: () => void
+}) {
+  const { t } = useI18n()
+  const [code, setCode] = useState(reason?.code ?? '')
+  const [name, setName] = useState(reason?.name ?? '')
+  const [requiresNote, setRequiresNote] = useState(reason?.requires_note ?? false)
+  const [sortOrder, setSortOrder] = useState<number | null>(reason?.sort_order ?? 0)
+  const [error, setError] = useState<ErrorResponse | null>(null)
+  const [saving, setSaving] = useState(false)
+  const duplicate = error?.code === 'duplicate_code' ? error.message : null
+
+  async function submit() {
+    const trimmedName = name.trim()
+    if (trimmedName.length === 0 || sortOrder === null) return
+    setSaving(true)
+    const result =
+      reason === null
+        ? await settle<RejectionReason>(
+            client.POST('/api/rejection-reasons', {
+              body: { code, name: trimmedName, requires_note: requiresNote, sort_order: sortOrder },
+            }),
+          )
+        : await settle<RejectionReason>(
+            client.PATCH('/api/rejection-reasons/{rejection_reason_id}', {
+              params: { path: { rejection_reason_id: reason.id } },
+              body: { name: trimmedName, requires_note: requiresNote, sort_order: sortOrder },
+            }),
+          )
+    setSaving(false)
+    if ('error' in result) {
+      setError(result.error)
+      return
+    }
+    onSaved()
+  }
+
+  return (
+    <FormDialog
+      open
+      title={reason === null ? t('receive.codes.add') : t('receive.codes.edit', { code: reason.code })}
+      error={duplicate === null ? error : null}
+      saving={saving}
+      submitLabel={t('common.save')}
+      onOpenChange={onOpenChange}
+      onSubmit={() => void submit()}
+    >
+      <Field>
+        <FieldLabel>{t('common.code')}</FieldLabel>
+        <Input value={code} onValueChange={setCode} disabled={reason !== null} aria-invalid={duplicate !== null || undefined} />
+      </Field>
+      {duplicate === null ? null : <p>{duplicate}</p>}
+      <TextField label={t('common.name')} value={name} onValueChange={setName} />
+      <Field>
+        <FieldLabel>{t('receive.codes.noteRequired')}</FieldLabel>
+        <AppSwitch checked={requiresNote} onCheckedChange={setRequiresNote} />
+      </Field>
+      <IntegerField label={t('receive.codes.sortOrder')} value={sortOrder} min={0} onValueChange={setSortOrder} />
+    </FormDialog>
   )
 }
