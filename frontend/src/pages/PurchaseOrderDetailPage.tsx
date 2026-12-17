@@ -3,7 +3,7 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, 
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { ProductLink } from '../components/ProductLink.tsx'
 import {
   client,
@@ -193,8 +193,59 @@ export function PurchaseOrderDetailPage() {
   const thinking = useThinking()
   const [actionError, setActionError] = useState<ErrorResponse | null>(null)
   const [receiveOpen, setReceiveOpen] = useState(false)
+  const [linkedShipment, setLinkedShipment] = useState<Shipment | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const receiveParam = searchParams.get('receive')
+  const consumedReceive = useRef<string | null>(null)
   const order = orderQuery.data
   const missing = !valid || (orderQuery.status === 'error' && orderQuery.error?.code === 'not_found')
+
+  function dismissReceive() {
+    setLinkedShipment(null)
+    setReceiveOpen(false)
+    if (receiveParam === null) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('receive')
+    setSearchParams(next, { replace: true })
+  }
+
+  useEffect(() => {
+    if (receiveParam === null) {
+      consumedReceive.current = null
+      return
+    }
+    if (consumedReceive.current === receiveParam || order === null || !canManage) return
+    if (order.status !== 'submitted' && order.status !== 'partially_received') return
+    consumedReceive.current = receiveParam
+    const shipmentId = linkedShipmentId(order, receiveParam)
+    if (shipmentId === null) {
+      setLinkedShipment(null)
+      setReceiveOpen(true)
+      return
+    }
+    const controller = new AbortController()
+    let active = true
+    void client
+      .GET('/api/shipments/{shipment_id}', {
+        params: { path: { shipment_id: shipmentId } },
+        signal: controller.signal,
+      })
+      .then((result) => {
+        if (!active) return
+        const data = result.response.ok && result.data !== undefined && result.data.purchase_order_id === order.id ? result.data : null
+        setLinkedShipment(data)
+        setReceiveOpen(true)
+      })
+      .catch(() => {
+        if (!active) return
+        setLinkedShipment(null)
+        setReceiveOpen(true)
+      })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [canManage, order, receiveParam])
 
   async function runAction(path: 'submit' | 'cancel') {
     if (!valid || order === null) return
@@ -237,7 +288,10 @@ export function PurchaseOrderDetailPage() {
                 </Button>
               ) : null}
               {order.status === 'submitted' || order.status === 'partially_received' ? (
-                <Button data-variant="solid" onClick={() => setReceiveOpen(true)}>
+                <Button data-variant="solid" onClick={() => {
+                  setLinkedShipment(null)
+                  setReceiveOpen(true)
+                }}>
                   {t('po.detail.receiveButton')}
                 </Button>
               ) : null}
@@ -412,11 +466,12 @@ export function PurchaseOrderDetailPage() {
             <ReceiveDialog
               order={order}
               warehouses={warehouses.data ?? []}
+              initialShipment={linkedShipment}
               onOpenChange={(open) => {
-                if (!open) setReceiveOpen(false)
+                if (!open) dismissReceive()
               }}
               onReceived={() => {
-                setReceiveOpen(false)
+                dismissReceive()
                 orderQuery.reload()
                 receiptsQuery.reload()
               }}
@@ -428,14 +483,33 @@ export function PurchaseOrderDetailPage() {
   )
 }
 
+function linkedShipmentId(order: PurchaseOrder, raw: string): number | null {
+  if (!/^[1-9]\d*$/.test(raw)) return null
+  const id = Number(raw)
+  const match = order.shipments.find((item) => item.id === id && item.status === 'in_transit')
+  return match === undefined ? null : id
+}
+
+function prefilledQuantities(lines: PurchaseOrder['lines'], shipment: Shipment | null): Record<number, number | null> {
+  const initial: Record<number, number | null> = {}
+  for (const line of lines) {
+    if (line.quantity_remaining <= 0) continue
+    const shipped = shipment?.lines.find((item) => item.purchase_order_line_id === line.id)
+    initial[line.id] = shipped === undefined ? line.quantity_remaining : Math.min(shipped.quantity, line.quantity_remaining)
+  }
+  return initial
+}
+
 function ReceiveDialog({
   order,
   warehouses,
+  initialShipment,
   onOpenChange,
   onReceived,
 }: {
   order: PurchaseOrder
   warehouses: Warehouse[]
+  initialShipment: Shipment | null
   onOpenChange: (open: boolean) => void
   onReceived: () => void
 }) {
@@ -444,11 +518,7 @@ function ReceiveDialog({
   const thinking = useThinking()
   const receivable = order.lines.filter((line) => line.quantity_remaining > 0)
   const linesKey = receivable.map((line) => `${line.id}:${line.quantity_remaining}`).join(',')
-  const [quantities, setQuantities] = useState<Record<number, number | null>>(() => {
-    const initial: Record<number, number | null> = {}
-    for (const line of receivable) initial[line.id] = line.quantity_remaining
-    return initial
-  })
+  const [quantities, setQuantities] = useState<Record<number, number | null>>(() => prefilledQuantities(receivable, initialShipment))
   const [rejectedQuantities, setRejectedQuantities] = useState<Record<number, number | null>>(() => {
     const initial: Record<number, number | null> = {}
     for (const line of receivable) initial[line.id] = 0
@@ -458,7 +528,7 @@ function ReceiveDialog({
   const [sampleDefects, setSampleDefects] = useState<Record<number, number | null>>({})
   const [reasons, setReasons] = useState<Record<number, string>>({})
   const [warehouseId, setWarehouseId] = useState(String(order.warehouse_id))
-  const [shipmentValue, setShipmentValue] = useState('none')
+  const [shipmentValue, setShipmentValue] = useState(initialShipment === null ? 'none' : String(initialShipment.id))
   const [shipmentDetail, setShipmentDetail] = useState<Shipment | null>(null)
   const [receivedBy, setReceivedBy] = useState('')
   const [deliveredDate, setDeliveredDate] = useState(() => taipeiToday())

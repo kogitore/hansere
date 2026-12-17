@@ -923,6 +923,10 @@ a:hover {
   white-space: nowrap;
 }
 
+.data-table td.nowrap > .badge-overdue {
+  margin-inline-start: var(--space-2);
+}
+
 .data-table td.row-actions {
   text-align: right;
   white-space: nowrap;
@@ -1248,7 +1252,8 @@ td .reserve-cell {
 .badge-cancelled,
 .badge-below,
 .badge-rejected,
-.badge-expired {
+.badge-expired,
+.badge-overdue {
   --badge-bg: var(--status-danger-bg);
   --badge-ink: var(--status-danger-fg);
   --badge-line: var(--status-danger-line);

@@ -1,0 +1,23 @@
+{
+  "receiving.title": "Inbound",
+  "receiving.views": "Inbound views",
+  "receiving.tab.expected": "Expected",
+  "receiving.tab.order": "By order",
+  "receiving.group.overdue": "Overdue",
+  "receiving.group.today": "Today",
+  "receiving.group.next": "Next 7 days",
+  "receiving.group.later": "Later",
+  "receiving.group.none": "No ETA",
+  "receiving.overdue": "Overdue",
+  "receiving.columnAction": "Receive",
+  "receiving.receive": "Receive {number}",
+  "receiving.receiveByOrder": "Receive by order",
+  "receiving.expectedEmpty": "No shipments are on the way.",
+  "receiving.orderEmpty": "No purchase orders are waiting for goods.",
+  "receiving.loadingInbound": "Loading inbound",
+  "receiving.loadingOrders": "Loading purchase orders",
+  "receiving.omitted": "{count} are not shown",
+  "receiving.columnReceived": "Received / ordered",
+  "receiving.caption.expected": "Inbound shipments",
+  "receiving.caption.orders": "Purchase orders waiting for goods"
+}

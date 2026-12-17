@@ -15,6 +15,7 @@ import po from './locales/zh-Hant/po.json'
 import products from './locales/zh-Hant/products.json'
 import quality from './locales/zh-Hant/quality.json'
 import receive from './locales/zh-Hant/receive.json'
+import receiving from './locales/zh-Hant/receiving.json'
 import reports from './locales/zh-Hant/reports.json'
 import satellite from './locales/zh-Hant/satellite.json'
 import scorecards from './locales/zh-Hant/scorecards.json'
@@ -42,6 +43,7 @@ export const zhHant: Catalog = {
   ...products,
   ...quality,
   ...receive,
+  ...receiving,
   ...reports,
   ...satellite,
   ...scorecards,

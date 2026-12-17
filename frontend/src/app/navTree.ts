@@ -6,6 +6,7 @@ export type NavIconName =
   | 'purchaseOrders'
   | 'newPurchaseOrder'
   | 'shipments'
+  | 'inbound'
   | 'nonconformances'
   | 'shippingMethods'
   | 'leadTimes'
@@ -47,14 +48,24 @@ export const navTree: Record<'core' | 'satellite', NavItem[]> = {
           links: [leaf('/purchase-orders', 'nav.purchaseOrders', 'purchaseOrders'), leaf('/purchase-orders/new', 'common.newPurchaseOrder', 'newPurchaseOrder')],
         },
         {
-          label: 'nav.group.receiving',
-          links: [leaf('/shipments', 'nav.shipments', 'shipments'), leaf('/nonconformances', 'nav.nonconformances', 'nonconformances')],
-        },
-        {
           label: 'nav.group.setup',
           links: [
             leaf('/shipping-methods', 'nav.shippingMethods', 'shippingMethods'),
             leaf('/lead-times', 'nav.leadTimes', 'leadTimes'),
+          ],
+        },
+      ],
+    },
+    {
+      kind: 'menu',
+      id: 'receiving',
+      label: 'nav.menu.receiving',
+      sections: [
+        {
+          label: 'nav.group.inbound',
+          links: [
+            leaf('/receiving', 'nav.inbound', 'inbound'),
+            leaf('/nonconformances', 'nav.nonconformances', 'nonconformances'),
             leaf('/receiving-settings', 'nav.receivingSettings', 'receivingSettings'),
           ],
         },

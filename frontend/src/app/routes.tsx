@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Outlet, type RouteObject } from 'react-router'
 import { useI18n } from '../i18n/I18nProvider.tsx'
+import { DashboardPage } from '../pages/DashboardPage.tsx'
 import { AppLayout } from './AppLayout.tsx'
 import { AuthProvider, useCurrentUser } from './AuthProvider.tsx'
 import { RouteFallback } from './RouteFallback.tsx'
@@ -13,7 +14,6 @@ const LoginPage = lazyPage(() => import('../pages/LoginPage.tsx').then((module) 
 const ApprovedSuppliersPage = lazyPage(() =>
   import('../pages/ApprovedSuppliersPage.tsx').then((module) => module.ApprovedSuppliersPage),
 )
-const DashboardPage = lazyPage(() => import('../pages/DashboardPage.tsx').then((module) => module.DashboardPage))
 const HelpPage = lazyPage(() => import('../pages/HelpPage.tsx').then((module) => module.HelpPage))
 const InventoryPage = lazyPage(() => import('../pages/InventoryPage.tsx').then((module) => module.InventoryPage))
 const LeadTimesPage = lazyPage(() => import('../pages/LeadTimesPage.tsx').then((module) => module.LeadTimesPage))
@@ -37,6 +37,7 @@ const PurchaseOrderDetailPage = lazyPage(() =>
 const PurchaseOrdersPage = lazyPage(() =>
   import('../pages/PurchaseOrdersPage.tsx').then((module) => module.PurchaseOrdersPage),
 )
+const ReceivingPage = lazyPage(() => import('../pages/ReceivingPage.tsx').then((module) => module.ReceivingPage))
 const ReceivingSettingsPage = lazyPage(() =>
   import('../pages/ReceivingSettingsPage.tsx').then((module) => module.ReceivingSettingsPage),
 )
@@ -127,6 +128,7 @@ export function routes(): RouteObject[] {
                 { path: 'purchase-orders/:id', element: <PurchaseOrderDetailPage /> },
                 { path: 'inventory', element: <CoreOnly><InventoryPage /></CoreOnly> },
                 { path: 'shipping-methods', element: <ShippingMethodsPage /> },
+                { path: 'receiving', element: <CoreOnly><ReceivingPage /></CoreOnly> },
                 { path: 'receiving-settings', element: <CoreOnly><ReceivingSettingsPage /></CoreOnly> },
                 { path: 'approved-suppliers', element: <ApprovedSuppliersPage /> },
                 { path: 'lead-times', element: <CoreOnly><LeadTimesPage /></CoreOnly> },

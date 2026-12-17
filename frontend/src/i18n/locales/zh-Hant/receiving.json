@@ -1,0 +1,23 @@
+{
+  "receiving.title": "待收貨",
+  "receiving.views": "待收貨檢視",
+  "receiving.tab.expected": "預計到貨",
+  "receiving.tab.order": "依採購單",
+  "receiving.group.overdue": "逾期",
+  "receiving.group.today": "今天",
+  "receiving.group.next": "7 天內",
+  "receiving.group.later": "之後",
+  "receiving.group.none": "未提供預計到貨日",
+  "receiving.overdue": "逾期",
+  "receiving.columnAction": "收貨",
+  "receiving.receive": "收貨 {number}",
+  "receiving.receiveByOrder": "依採購單收貨",
+  "receiving.expectedEmpty": "目前沒有運送中的出貨。",
+  "receiving.orderEmpty": "沒有待收貨的採購單。",
+  "receiving.loadingInbound": "待收貨載入中",
+  "receiving.loadingOrders": "採購單載入中",
+  "receiving.omitted": "尚有 {count} 筆未列出",
+  "receiving.columnReceived": "已收貨 / 已訂購",
+  "receiving.caption.expected": "待收貨的出貨",
+  "receiving.caption.orders": "待收貨的採購單"
+}

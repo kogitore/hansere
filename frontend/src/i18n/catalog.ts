@@ -15,6 +15,7 @@ import po from './locales/en/po.json'
 import products from './locales/en/products.json'
 import quality from './locales/en/quality.json'
 import receive from './locales/en/receive.json'
+import receiving from './locales/en/receiving.json'
 import reports from './locales/en/reports.json'
 import satellite from './locales/en/satellite.json'
 import scorecards from './locales/en/scorecards.json'
@@ -40,6 +41,7 @@ type EnShape = typeof auth &
   typeof products &
   typeof quality &
   typeof receive &
+  typeof receiving &
   typeof reports &
   typeof satellite &
   typeof scorecards &
@@ -65,6 +67,7 @@ export const en: EnShape = {
   ...products,
   ...quality,
   ...receive,
+  ...receiving,
   ...reports,
   ...satellite,
   ...scorecards,
