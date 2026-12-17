@@ -273,6 +273,7 @@ def purchase_order_out(po: tables.PurchaseOrder) -> schemas.PurchaseOrder:
         **summary.model_dump(),
         notes=po.notes,
         submitted_at=po.submitted_at,
+        submitted_by=None if po.submitted_by_user is None else po.submitted_by_user.display_name,
         cancelled_at=po.cancelled_at,
         updated_at=po.updated_at,
         lead_time_days=lead.days,

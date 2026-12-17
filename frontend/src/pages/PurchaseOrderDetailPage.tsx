@@ -325,6 +325,12 @@ export function PurchaseOrderDetailPage() {
               <dt>{t('po.detail.orderDate')}</dt>
               <dd>{formatDate(order.order_date)}</dd>
             </div>
+            {user.role === 'core' ? (
+              <div>
+                <dt>{t('po.detail.orderedBy')}</dt>
+                <dd>{textOrDash(order.submitted_by)}</dd>
+              </div>
+            ) : null}
             <div>
               <dt>{t('po.detail.needByDate')}</dt>
               <dd>{formatDate(order.need_by_date)}</dd>

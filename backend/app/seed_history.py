@@ -556,6 +556,7 @@ def _write_order(
         need_by_date=promised,
         notes=notes,
         submitted_at=_at(order_day, 2),
+        submitted_by_user=None if status == PurchaseOrderStatus.DRAFT else core,
         created_at=created,
         updated_at=created,
     )

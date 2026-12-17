@@ -112,10 +112,10 @@ def update_purchase_order(
 )
 def submit_purchase_order(
     purchase_order_id: int,
-    _user: Annotated[object, Depends(require_core)],
+    user: Annotated[object, Depends(require_core)],
     session: Session = Depends(get_session),
 ) -> PurchaseOrder:
-    return purchase_orders.submit_purchase_order(session, purchase_order_id)
+    return purchase_orders.submit_purchase_order(session, purchase_order_id, user)
 
 
 @router.post(

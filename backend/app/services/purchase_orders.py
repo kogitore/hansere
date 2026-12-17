@@ -156,7 +156,11 @@ def update_purchase_order(
         return purchase_order_out(po)
 
 
-def submit_purchase_order(session: Session, purchase_order_id: int) -> schemas.PurchaseOrder:
+def submit_purchase_order(
+    session: Session,
+    purchase_order_id: int,
+    user: tables.User,
+) -> schemas.PurchaseOrder:
     with write_transaction(session):
         po = _lock_purchase_order(session, purchase_order_id)
         if po.status != PurchaseOrderStatus.DRAFT:
@@ -164,6 +168,7 @@ def submit_purchase_order(session: Session, purchase_order_id: int) -> schemas.P
         now = datetime.now(UTC)
         po.status = PurchaseOrderStatus.SUBMITTED
         po.submitted_at = now
+        po.submitted_by_user = user
         po.updated_at = now
         assign_po_eta(po)
         return purchase_order_out(po)
@@ -226,6 +231,7 @@ def _purchase_order_loads() -> tuple[object, ...]:
         joinedload(tables.PurchaseOrder.shipping_method),
         selectinload(tables.PurchaseOrder.lines).joinedload(tables.PurchaseOrderLine.product),
         selectinload(tables.PurchaseOrder.receipts).selectinload(tables.GoodsReceipt.lines),
+        joinedload(tables.PurchaseOrder.submitted_by_user),
     )
 
 

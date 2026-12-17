@@ -803,6 +803,7 @@ class PurchaseOrderSummary(APIModel):
 class PurchaseOrder(PurchaseOrderSummary):
     notes: str | None
     submitted_at: Timestamp | None
+    submitted_by: str | None
     cancelled_at: Timestamp | None
     updated_at: Timestamp
     lead_time_days: int

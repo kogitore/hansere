@@ -80,6 +80,7 @@
   "po.detail.notFound": "找不到採購單",
   "po.detail.notes": "備註",
   "po.detail.orderDate": "採購日期",
+  "po.detail.orderedBy": "採購人",
   "po.detail.plannedEta": "原計畫預計到貨",
   "po.detail.receiptsCaption": "進貨單",
   "po.detail.receiptsEmpty": "還沒有進貨單",

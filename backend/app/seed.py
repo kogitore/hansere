@@ -454,6 +454,9 @@ def load_seed(session: Session, passwords: dict[str, str]) -> str:
     for spec in USERS:
         supplier = None if spec.supplier_code is None else suppliers[spec.supplier_code]
         _upsert_user(session, spec, supplier, passwords[spec.password_env], counts, now)
+    core = session.scalar(select(tables.User).where(tables.User.username == "core"))
+    if core is None:
+        raise RuntimeError("seed core user is missing")
     for spec in PURCHASE_ORDERS:
         _seed_purchase_order(
             session,
@@ -464,6 +467,7 @@ def load_seed(session: Session, passwords: dict[str, str]) -> str:
             shipping_methods["TRUCK"],
             counts,
             now,
+            core,
         )
     history_created, history_present = seed_history(session)
     counts["history"]["created"] = history_created
@@ -715,6 +719,7 @@ def _seed_purchase_order(
     truck: tables.ShippingMethod,
     counts: dict[str, dict[str, int]],
     now: datetime,
+    core: tables.User,
 ) -> None:
     existing = session.scalar(
         select(tables.PurchaseOrder).where(tables.PurchaseOrder.notes == spec.note)
@@ -736,6 +741,7 @@ def _seed_purchase_order(
         need_by_date=now.date() + timedelta(days=supplier.lead_time_days),
         notes=spec.note,
         submitted_at=now if spec.status == PurchaseOrderStatus.SUBMITTED else None,
+        submitted_by_user=None if spec.status == PurchaseOrderStatus.DRAFT else core,
         created_at=now,
         updated_at=now,
     )

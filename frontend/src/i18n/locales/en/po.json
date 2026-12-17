@@ -80,6 +80,7 @@
   "po.detail.notFound": "Purchase order not found",
   "po.detail.notes": "Notes",
   "po.detail.orderDate": "Order date",
+  "po.detail.orderedBy": "Ordered by",
   "po.detail.plannedEta": "Planned ETA",
   "po.detail.receiptsCaption": "Receipts",
   "po.detail.receiptsEmpty": "No receipts yet",

@@ -177,6 +177,9 @@ class PurchaseOrder(IdentityMixin, Base):
     need_by_date: Mapped[date | None] = mapped_column(Date)
     notes: Mapped[str | None] = mapped_column(Text)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submitted_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"),
+    )
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created_at_column()
     updated_at: Mapped[datetime] = updated_at_column()
@@ -184,6 +187,7 @@ class PurchaseOrder(IdentityMixin, Base):
     supplier: Mapped[Supplier] = relationship()
     warehouse: Mapped[Warehouse] = relationship()
     shipping_method: Mapped[ShippingMethod | None] = relationship()
+    submitted_by_user: Mapped[User | None] = relationship()
     lines: Mapped[list[PurchaseOrderLine]] = relationship(
         back_populates="purchase_order",
         cascade="all, delete-orphan",
