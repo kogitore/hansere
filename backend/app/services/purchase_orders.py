@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -11,7 +11,12 @@ from app.services.access import is_satellite, scoped_supplier_id
 from app.services.filters import apply_filters, one_of, promise_statuses
 from app.services.numbering import format_po_number, temporary_document_number
 from app.services.pagination import page, paginate_scalars
-from app.services.presenters import assign_po_eta, purchase_order_out, purchase_order_summary_out
+from app.services.presenters import (
+    assign_po_eta,
+    purchase_order_out,
+    purchase_order_summary_out,
+    taipei_today,
+)
 from app.services.transactions import write_transaction
 
 
@@ -76,7 +81,7 @@ def create_purchase_order(
             warehouse=warehouse,
             shipping_method=method,
             status=PurchaseOrderStatus.DRAFT,
-            order_date=date.today(),
+            order_date=taipei_today(),
             need_by_date=payload.need_by_date,
             notes=payload.notes,
             created_at=now,
