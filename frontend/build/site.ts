@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 
-const defaultOrigin = 'https://kogs.si'
+const defaultOrigin = 'https://hansere.kogs.si'
 const sourceHref = 'https://github.com/kogitore/hansere'
 
 type Copy = Record<string, string>
