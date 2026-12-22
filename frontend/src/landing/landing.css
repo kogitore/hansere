@@ -32,6 +32,10 @@
   font-size: var(--lp-text-h2);
 }
 
+.lp h2.lp-card-title {
+  font-size: var(--lp-text-h3);
+}
+
 .lp h3 {
   font-size: var(--lp-text-h3);
   font-weight: 600;
@@ -141,7 +145,6 @@
 
 .lp-nav a,
 .lp-header-login,
-.lp-nav-toggle,
 .lp-icon-btn,
 .lp-btn,
 .lp .language-button {
@@ -190,6 +193,10 @@
 
 .lp-nav-toggle {
   display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--lp-touch);
+  min-height: var(--lp-touch);
 }
 
 .lp-btn-primary {
@@ -397,7 +404,7 @@
   }
 }
 
-@media (max-width: 47.99rem) {
+@media (max-width: 63.99rem) {
   .lp-nav-toggle {
     display: inline-flex;
   }

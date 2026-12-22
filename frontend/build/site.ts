@@ -57,7 +57,7 @@ function noscriptBlock(copy: Copy, heading: 'h1' | 'h2', lang?: string): string 
   const note = escapeHtml(copy['landing.demoNote'] ?? '')
   const login = escapeHtml(copy['landing.logIn'] ?? '')
   const source = escapeHtml(copy['landing.source.link'] ?? '')
-  return `<div${langAttr}><${heading}>${title}</${heading}><p>${tagline}</p><p>${note}</p><a href="/login">${login}</a><a href="${sourceHref}">${source}</a></div>`
+  return `<div${langAttr}><${heading}>${title}</${heading}><p>${tagline}</p><p>${note}</p><p><a href="/login">${login}</a></p><p><a href="${sourceHref}">${source}</a></p></div>`
 }
 
 function stripGenerated(html: string): string {

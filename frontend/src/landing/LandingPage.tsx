@@ -382,14 +382,14 @@ export function LandingPage() {
           <div className="lp-wrap">
             <div className="lp-cards lp-cards-2">
               <article className="lp-card lp-stack">
-                <h2>{t('landing.source.title')}</h2>
+                <h2 className="lp-card-title">{t('landing.source.title')}</h2>
                 <p>{t('landing.source.body')}</p>
                 <a className="lp-accent-link" href={sourceHref}>
                   {t('landing.source.link')}
                 </a>
               </article>
               <article className="lp-card lp-stack">
-                <h3>{t('landing.name.title')}</h3>
+                <h2 className="lp-card-title">{t('landing.name.title')}</h2>
                 <p>{t('landing.name.body')}</p>
               </article>
             </div>
