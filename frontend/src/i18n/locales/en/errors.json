@@ -40,6 +40,7 @@
   "errors.unknown": "Something went wrong",
   "errors.credentials_required": "Username and password are required",
   "errors.too_many_attempts": "Too many failed logins. Try again later.",
+  "errors.rate_limited": "Too many requests. Try again later.",
   "errors.validation.missing": "is required",
   "errors.validation.greater_than_equal": "must be 0 or more",
   "errors.validation.decimal_parsing": "must be a number",

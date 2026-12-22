@@ -484,6 +484,29 @@ class ApiToken(IdentityMixin, Base):
     user: Mapped[User] = relationship()
 
 
+class McpCallLog(IdentityMixin, Base):
+    __tablename__ = "mcp_call_log"
+    __table_args__ = (
+        CheckConstraint(
+            "api_token_id IS NULL OR guest_session_id IS NULL",
+            name="one_identity",
+        ),
+        CheckConstraint("access IN ('read', 'write')", name="access"),
+    )
+
+    api_token_id: Mapped[int | None] = mapped_column(BigInteger)
+    guest_session_id: Mapped[int | None] = mapped_column(BigInteger)
+    user_id: Mapped[int | None] = mapped_column(BigInteger)
+    role: Mapped[str | None] = mapped_column(String(32))
+    tenant: Mapped[str] = mapped_column(String(64))
+    supplier_id: Mapped[int | None] = mapped_column(BigInteger)
+    tool: Mapped[str] = mapped_column(String(80))
+    access: Mapped[str] = mapped_column(String(16))
+    outcome: Mapped[str] = mapped_column(String(80))
+    request_id: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = created_at_column()
+
+
 class ApprovedSupplier(IdentityMixin, Base):
     __tablename__ = "approved_suppliers"
     __table_args__ = (

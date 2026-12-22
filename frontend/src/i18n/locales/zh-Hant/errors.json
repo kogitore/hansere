@@ -40,6 +40,7 @@
   "errors.unknown": "發生錯誤",
   "errors.credentials_required": "請輸入使用者名稱和密碼",
   "errors.too_many_attempts": "登入失敗次數過多，請稍後再試",
+  "errors.rate_limited": "要求過於頻繁，請稍後再試",
   "errors.validation.missing": "必填",
   "errors.validation.greater_than_equal": "必須是 0 以上",
   "errors.validation.decimal_parsing": "必須是數字",

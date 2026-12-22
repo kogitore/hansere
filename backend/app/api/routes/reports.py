@@ -1,9 +1,10 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.api.params import Months
 from app.api.responses import ERROR_401, ERROR_403, ERROR_422
 from app.auth import require_core
 from app.db import get_session
@@ -43,7 +44,7 @@ def report_supplier_ranking(
 def report_on_time_trend(
     user: Annotated[object, Depends(require_core)],
     as_of: date | None = None,
-    months: Annotated[int, Query(ge=1, le=24)] = 6,
+    months: Months = 6,
     session: Session = Depends(get_session),
 ) -> OnTimeTrend:
     return reports.report_on_time_trend(session, user, as_of, months)

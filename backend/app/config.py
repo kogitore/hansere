@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -23,4 +24,6 @@ class Settings(BaseSettings):
 
 
 def get_settings() -> Settings:
+    if os.environ.get("HANSERE_IGNORE_ENV_FILE") == "1":
+        return Settings(_env_file=None)
     return Settings()
