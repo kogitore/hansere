@@ -12,6 +12,7 @@ import './landing.css'
 
 const themeKey = 'hansere.landing.theme'
 const sourceHref = 'https://github.com/kogitore/hansere'
+const makerHref = 'https://kogitore.com'
 const sections = [
   ['problem', 'landing.nav.problem'],
   ['product', 'landing.nav.product'],
@@ -420,6 +421,13 @@ export function LandingPage() {
           <a className="lp-accent-link" href={sourceHref}>
             {t('landing.source.link')}
           </a>
+          <p>
+            {t('landing.footer.credit')}
+            {' '}
+            <a className="lp-accent-link" href={makerHref} translate="no">
+              {t('landing.footer.site')}
+            </a>
+          </p>
         </div>
       </footer>
     </div>

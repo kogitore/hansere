@@ -50,6 +50,8 @@
   "landing.final.title": "從任一方打開 demo",
   "landing.final.body": "登出後可以換另一個身分。",
   "landing.footer.note": "公開 demo，資料為假資料。MIT 授權。",
+  "landing.footer.credit": "由 Kogitore 製作。",
+  "landing.footer.site": "kogitore.com",
   "landing.meta.title": "hansere：中心廠與衛星廠共用的採購單",
   "landing.meta.description": "開源的採購協作系統：採購單、回覆交期、出貨、進貨、驗退與供應商評比。公開 demo，使用假資料。"
 }

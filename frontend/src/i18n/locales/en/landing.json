@@ -50,6 +50,8 @@
   "landing.final.title": "Open the demo from either side",
   "landing.final.body": "Sign out to switch to the other role.",
   "landing.footer.note": "Public demo with sample data. MIT licensed.",
+  "landing.footer.credit": "Made by Kogitore.",
+  "landing.footer.site": "kogitore.com",
   "landing.meta.title": "hansere: purchase orders shared by a buying plant and its suppliers",
   "landing.meta.description": "Open-source purchase-order collaboration: orders, promised dates, shipments, receipts, rejections and supplier scorecards. Public demo with sample data."
 }
