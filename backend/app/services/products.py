@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -161,11 +162,13 @@ def list_product_purchase_order_lines(
         order_by=(order.order_date.desc(), order.id.desc(), line.line_no.asc()),
     )
     loaded = _orders_for_lines(session, rows)
+    shipments = _shipments_for_orders(session, list(loaded))
     return page(
         [
             product_purchase_order_line_out(
                 loaded[row.purchase_order_id],
                 next(item for item in loaded[row.purchase_order_id].lines if item.id == row.id),
+                shipments.get(row.purchase_order_id, []),
             )
             for row in rows
         ],
@@ -185,13 +188,31 @@ def _orders_for_lines(
         select(tables.PurchaseOrder)
         .where(tables.PurchaseOrder.id.in_([row.purchase_order_id for row in rows]))
         .options(
-            joinedload(tables.PurchaseOrder.supplier),
+            joinedload(tables.PurchaseOrder.supplier).selectinload(tables.Supplier.lead_times),
             joinedload(tables.PurchaseOrder.warehouse),
             joinedload(tables.PurchaseOrder.shipping_method),
             selectinload(tables.PurchaseOrder.lines).joinedload(tables.PurchaseOrderLine.product),
         )
     ).unique()
     return {item.id: item for item in loaded}
+
+
+def _shipments_for_orders(
+    session: Session,
+    order_ids: list[int],
+) -> dict[int, list[tables.Shipment]]:
+    if not order_ids:
+        return {}
+    rows = session.scalars(
+        select(tables.Shipment)
+        .where(tables.Shipment.purchase_order_id.in_(order_ids))
+        .options(selectinload(tables.Shipment.lines))
+        .order_by(tables.Shipment.id.desc())
+    ).all()
+    grouped: dict[int, list[tables.Shipment]] = defaultdict(list)
+    for row in rows:
+        grouped[row.purchase_order_id].append(row)
+    return grouped
 
 
 def _supplier_or_none(session: Session, supplier_id: int | None) -> tables.Supplier | None:

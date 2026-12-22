@@ -1,14 +1,13 @@
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session
 
 from app.models import tables
-from app.models.enums import PurchaseOrderStatus
 from app.schemas import (
     LeadTimeBuckets,
     LeadTimeDistribution,
@@ -25,14 +24,19 @@ from app.schemas import (
     SpendRow,
 )
 from app.scoring.constants import WINDOW_DAYS
-from app.services.eta import line_due_date
 from app.services.scorecards import ranked_scorecards
+from app.services.scoring_load import (
+    AcceptedSpend,
+    OpenSpendLine,
+    load_deliveries,
+    load_open_orders,
+    load_spend,
+)
 
 _TAIPEI = ZoneInfo("Asia/Taipei")
 _FOUR = Decimal("0.0001")
 _TENTH = Decimal("0.1")
 _CENT = Decimal("0.01")
-_OPEN = (PurchaseOrderStatus.SUBMITTED, PurchaseOrderStatus.PARTIALLY_RECEIVED)
 _P25 = Decimal("0.25")
 _P50 = Decimal("0.50")
 _P75 = Decimal("0.75")
@@ -65,8 +69,10 @@ def report_on_time_trend(
     day = _as_of(as_of)
     suppliers = _active_suppliers(session)
     active = {supplier.id for supplier in suppliers}
-    deliveries = [item for item in _deliveries(session) if item.supplier_id in active]
     span = _month_span(day, months)
+    deliveries = [
+        item for item in _deliveries(session, span[0][2], day) if item.supplier_id in active
+    ]
     counts = {supplier.id: [[0, 0] for _ in span] for supplier in suppliers}
     for item in deliveries:
         for index, (_, _, start, end) in enumerate(span):
@@ -117,7 +123,7 @@ def report_lead_time_distribution(
     suppliers = _active_suppliers(session)
     active = {supplier.id for supplier in suppliers}
     leads: dict[int, list[int]] = {}
-    for item in _deliveries(session):
+    for item in _deliveries(session, start, day):
         if item.supplier_id not in active:
             continue
         if start <= item.receipt_date <= day:
@@ -144,25 +150,22 @@ def report_open_po_aging(
     del user
     day = _as_of(as_of)
     orders: list[OpenPoAgingOrder] = []
-    for purchase_order in _purchase_orders(session):
-        if purchase_order.status not in _OPEN or purchase_order.submitted_at is None:
-            continue
-        submitted_on = _taipei_date(purchase_order.submitted_at)
-        dues = [line_due_date(purchase_order, line) for line in purchase_order.lines]
+    for purchase_order in load_open_orders(session):
+        submitted_on = purchase_order.submitted_on
+        dues = list(purchase_order.dues)
         if dues:
             due = min(dues)
             days_late = (day - due).days
         else:
             due = None
             days_late = None
-        supplier = purchase_order.supplier
         orders.append(
             OpenPoAgingOrder(
                 purchase_order_id=purchase_order.id,
                 po_number=purchase_order.po_number,
-                supplier_id=supplier.id,
-                supplier_code=supplier.code,
-                supplier_name=supplier.name,
+                supplier_id=purchase_order.supplier_id,
+                supplier_code=purchase_order.supplier_code,
+                supplier_name=purchase_order.supplier_name,
                 submitted_on=submitted_on,
                 age_days=(day - submitted_on).days,
                 due_date=due,
@@ -198,37 +201,20 @@ def report_spend(
     accepted: dict[int, Decimal] = defaultdict(lambda: Decimal(0))
     committed: dict[int, Decimal] = defaultdict(lambda: Decimal(0))
     labels: dict[int, tuple[str, str]] = {}
-    for purchase_order in _purchase_orders(session):
-        supplier = purchase_order.supplier
-        cancelled = purchase_order.status == PurchaseOrderStatus.CANCELLED
-        submitted = purchase_order.submitted_at is not None
-        lines = {line.id: line for line in purchase_order.lines}
-        accepted_to_date: dict[int, int] = defaultdict(int)
-        for receipt in purchase_order.receipts:
-            receipt_day = _taipei_date(receipt.received_at)
-            for item in receipt.lines:
-                line = lines.get(item.purchase_order_line_id)
-                if line is None:
-                    continue
-                accepted_qty = item.quantity - item.quantity_rejected
-                if receipt_day <= day:
-                    accepted_to_date[line.id] += accepted_qty
-                if cancelled or not submitted or not (start <= receipt_day <= day):
-                    continue
-                product = products[line.product_id]
-                key, code, name = _group(group_by, supplier, product)
-                labels[key] = (code, name)
-                accepted[key] += Decimal(accepted_qty) * line.unit_cost
-        if purchase_order.status not in _OPEN:
-            continue
-        for line in purchase_order.lines:
-            remaining = line.quantity_ordered - accepted_to_date.get(line.id, 0)
-            if remaining < 0:
-                remaining = 0
-            product = products[line.product_id]
-            key, code, name = _group(group_by, supplier, product)
-            labels[key] = (code, name)
-            committed[key] += Decimal(remaining) * line.unit_cost
+    accepted_rows, open_lines = load_spend(session, start, day)
+    for item in accepted_rows:
+        product = products[item.product_id]
+        key, code, name = _group(group_by, item, product)
+        labels[key] = (code, name)
+        accepted[key] += Decimal(item.accepted_qty) * item.unit_cost
+    for line in open_lines:
+        remaining = line.ordered - line.accepted_to_date
+        if remaining < 0:
+            remaining = 0
+        product = products[line.product_id]
+        key, code, name = _group(group_by, line, product)
+        labels[key] = (code, name)
+        committed[key] += Decimal(remaining) * line.unit_cost
     rows: list[SpendRow] = []
     for key, (code, name) in labels.items():
         spent = _cents(accepted[key])
@@ -264,12 +250,6 @@ def _window_start(day: date) -> date:
     return day - timedelta(days=WINDOW_DAYS - 1)
 
 
-def _taipei_date(moment: datetime) -> date:
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=UTC)
-    return moment.astimezone(_TAIPEI).date()
-
-
 def _active_suppliers(session: Session) -> list[tables.Supplier]:
     statement = (
         select(tables.Supplier)
@@ -279,49 +259,16 @@ def _active_suppliers(session: Session) -> list[tables.Supplier]:
     return list(session.scalars(statement).all())
 
 
-def _purchase_orders(session: Session) -> list[tables.PurchaseOrder]:
-    statement = select(tables.PurchaseOrder).options(
-        joinedload(tables.PurchaseOrder.supplier),
-        joinedload(tables.PurchaseOrder.shipping_method),
-        selectinload(tables.PurchaseOrder.lines),
-        selectinload(tables.PurchaseOrder.receipts).selectinload(tables.GoodsReceipt.lines),
-    )
-    return list(session.scalars(statement).unique().all())
-
-
-def _deliveries(session: Session) -> list[_Delivery]:
-    found: list[_Delivery] = []
-    for purchase_order in _purchase_orders(session):
-        cancelled = purchase_order.status == PurchaseOrderStatus.CANCELLED
-        if cancelled or purchase_order.submitted_at is None:
-            continue
-        submitted = _taipei_date(purchase_order.submitted_at)
-        due_by_line = {
-            line.id: line_due_date(purchase_order, line) for line in purchase_order.lines
-        }
-        for receipt in purchase_order.receipts:
-            receipt_day = _taipei_date(receipt.received_at)
-            delivered_day = receipt.delivered_date
-            for item in receipt.lines:
-                due = due_by_line.get(item.purchase_order_line_id)
-                if due is None:
-                    continue
-                found.append(
-                    _Delivery(
-                        supplier_id=purchase_order.supplier_id,
-                        receipt_date=receipt_day,
-                        lead_days=_lead_days(delivered_day, submitted),
-                        on_time=receipt.delivered_date <= due,
-                    )
-                )
-    return found
-
-
-def _lead_days(receipt_date: date, submitted_date: date) -> int:
-    days = (receipt_date - submitted_date).days
-    if days < 0:
-        return 0
-    return days
+def _deliveries(session: Session, start: date, end: date) -> list[_Delivery]:
+    return [
+        _Delivery(
+            supplier_id=item.supplier_id,
+            receipt_date=item.receipt_date,
+            lead_days=item.lead_days,
+            on_time=item.on_time,
+        )
+        for item in load_deliveries(session, start, end)
+    ]
 
 
 def _month_span(day: date, months: int) -> list[tuple[int, int, date, date]]:
@@ -421,9 +368,9 @@ def _age_bucket(age: int) -> str | None:
 
 def _group(
     group_by: SpendGroupBy,
-    supplier: tables.Supplier,
+    row: AcceptedSpend | OpenSpendLine,
     product: tables.Product,
 ) -> tuple[int, str, str]:
     if group_by == SpendGroupBy.PRODUCT:
         return product.id, product.sku, product.name
-    return supplier.id, supplier.code, supplier.name
+    return row.supplier_id, row.supplier_code, row.supplier_name

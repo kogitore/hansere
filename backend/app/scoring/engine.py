@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -60,13 +61,16 @@ def score(request: ScoreRequest) -> tuple[SupplierScore, ...]:
     for item in request.lines:
         lines_by_supplier.setdefault(item.supplier_id, []).append(item)
     weights = _weights(request.weights)
+    price_products = _price_products(by_product)
+    lead_products = _lead_products(by_product)
     prepared: list[tuple[SupplierRecord, tuple[DimensionScore, ...], Decimal]] = []
     for party in request.suppliers:
         dimensions, composite = _score_supplier(
             party.supplier_id,
             by_supplier.get(party.supplier_id, []),
             lines_by_supplier.get(party.supplier_id, []),
-            by_product,
+            price_products,
+            lead_products,
             weights,
             window_start,
             request.as_of,
@@ -115,21 +119,37 @@ def _weights(weights: Mapping[str, Decimal] | None) -> dict[str, Decimal]:
     return {name: weights[name] for name in DIMENSIONS}
 
 
+@dataclass(frozen=True)
+class _PriceProduct:
+    means: dict[int, tuple[Decimal, int]]
+    lengths: dict[int, int]
+    lowest: Decimal | None
+
+
+@dataclass(frozen=True)
+class _LeadProduct:
+    means: dict[int, Decimal]
+    lengths: dict[int, int]
+    quantities: dict[int, int]
+    shortest: Decimal
+
+
 def _score_supplier(
     supplier_id: int,
     events: list[ReceiptRecord],
     lines: list[LineRecord],
-    by_product: dict[int, dict[int, list[ReceiptRecord]]],
+    price_products: list[_PriceProduct],
+    lead_products: list[_LeadProduct],
     weights: Mapping[str, Decimal],
     window_start: date,
     as_of: date,
 ) -> tuple[tuple[DimensionScore, ...], Decimal]:
     measured = {
         "quality": _quality(events),
-        "price": _price(supplier_id, by_product),
+        "price": _price(supplier_id, price_products),
         "on_time": _on_time(events),
         "fill_rate": _fill_rate(lines, window_start, as_of),
-        "lead_time": _lead_time(supplier_id, by_product),
+        "lead_time": _lead_time(supplier_id, lead_products),
         "lead_time_stability": _stability(events),
     }
     dimensions: list[DimensionScore] = []
@@ -266,27 +286,72 @@ def _fill_rate(
     return Decimal(numerator) / Decimal(denominator), sample_size
 
 
-def _lead_time(
-    supplier_id: int,
+def _price_products(
     by_product: dict[int, dict[int, list[ReceiptRecord]]],
-) -> tuple[Decimal | None, int]:
-    weighted = _ZERO
-    weight_total = _ZERO
-    sample_size = 0
+) -> list[_PriceProduct]:
+    prepared: list[_PriceProduct] = []
     for suppliers in by_product.values():
-        if len(suppliers) < 2 or supplier_id not in suppliers:
+        means: dict[int, tuple[Decimal, int]] = {}
+        for sid, events in suppliers.items():
+            accepted = sum(_accepted(item) for item in events)
+            if accepted <= 0:
+                continue
+            cost = sum((item.unit_cost * Decimal(_accepted(item)) for item in events), _ZERO)
+            means[sid] = (cost / Decimal(accepted), accepted)
+        lowest = None
+        if len(means) >= 2:
+            lowest = min(mean for mean, _accepted_qty in means.values())
+        prepared.append(
+            _PriceProduct(
+                means=means,
+                lengths={sid: len(events) for sid, events in suppliers.items()},
+                lowest=lowest,
+            )
+        )
+    return prepared
+
+
+def _lead_products(
+    by_product: dict[int, dict[int, list[ReceiptRecord]]],
+) -> list[_LeadProduct]:
+    prepared: list[_LeadProduct] = []
+    for suppliers in by_product.values():
+        if len(suppliers) < 2:
             continue
         means: dict[int, Decimal] = {}
+        lengths: dict[int, int] = {}
+        quantities: dict[int, int] = {}
         for sid, events in suppliers.items():
             total = sum(
                 max(_lead_days(item.delivery_date, item.submitted_date), 1) for item in events
             )
             means[sid] = Decimal(total) / Decimal(len(events))
-        shortest = min(means.values())
-        own_events = suppliers[supplier_id]
-        sample_size += len(own_events)
-        quantity = sum(item.quantity for item in own_events)
-        weighted += (means[supplier_id] / shortest) * Decimal(quantity)
+            lengths[sid] = len(events)
+            quantities[sid] = sum(item.quantity for item in events)
+        prepared.append(
+            _LeadProduct(
+                means=means,
+                lengths=lengths,
+                quantities=quantities,
+                shortest=min(means.values()),
+            )
+        )
+    return prepared
+
+
+def _lead_time(
+    supplier_id: int,
+    products: list[_LeadProduct],
+) -> tuple[Decimal | None, int]:
+    weighted = _ZERO
+    weight_total = _ZERO
+    sample_size = 0
+    for product in products:
+        if supplier_id not in product.lengths:
+            continue
+        sample_size += product.lengths[supplier_id]
+        quantity = product.quantities[supplier_id]
+        weighted += (product.means[supplier_id] / product.shortest) * Decimal(quantity)
         weight_total += Decimal(quantity)
     if sample_size == 0:
         return None, 0
@@ -297,28 +362,19 @@ def _lead_time(
 
 def _price(
     supplier_id: int,
-    by_product: dict[int, dict[int, list[ReceiptRecord]]],
+    products: list[_PriceProduct],
 ) -> tuple[Decimal | None, int]:
     weighted = _ZERO
     weight_total = _ZERO
     sample_size = 0
-    for suppliers in by_product.values():
-        means: dict[int, tuple[Decimal, int]] = {}
-        for sid, events in suppliers.items():
-            accepted = sum(_accepted(item) for item in events)
-            if accepted <= 0:
-                continue
-            cost = sum((item.unit_cost * Decimal(_accepted(item)) for item in events), _ZERO)
-            means[sid] = (cost / Decimal(accepted), accepted)
-        if len(means) < 2 or supplier_id not in suppliers:
+    for product in products:
+        if product.lowest is None or supplier_id not in product.lengths:
             continue
-        own_events = suppliers[supplier_id]
-        sample_size += len(own_events)
-        if supplier_id not in means:
+        sample_size += product.lengths[supplier_id]
+        if supplier_id not in product.means:
             continue
-        lowest = min(mean for mean, _accepted_qty in means.values())
-        own_mean, own_accepted = means[supplier_id]
-        weighted += (own_mean / lowest) * Decimal(own_accepted)
+        own_mean, own_accepted = product.means[supplier_id]
+        weighted += (own_mean / product.lowest) * Decimal(own_accepted)
         weight_total += Decimal(own_accepted)
     if sample_size == 0:
         return None, 0

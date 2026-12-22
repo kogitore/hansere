@@ -76,8 +76,10 @@ def purchase_order_line_out(
 def product_purchase_order_line_out(
     po: tables.PurchaseOrder,
     line: tables.PurchaseOrderLine,
+    shipments: list[tables.Shipment] | None = None,
 ) -> schemas.ProductPurchaseOrderLine:
-    shipments = _shipments_for(po)
+    if shipments is None:
+        shipments = _shipments_for(po)
     rendered = purchase_order_line_out(
         po,
         line,

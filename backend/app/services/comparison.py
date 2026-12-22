@@ -16,7 +16,7 @@ from app.schemas import (
     SupplierComparisonRow,
 )
 from app.services.lead_times import resolve_lead_time
-from app.services.scorecards import get_scorecard
+from app.services.scorecards import _score, _scorecard
 
 _TAIPEI = ZoneInfo("Asia/Taipei")
 
@@ -37,9 +37,12 @@ def compare_product_suppliers(
             tables.ShippingMethod.is_default.is_(True),
         )
     )
+    cards = {card.supplier_id: _scorecard(card, hide_rank=False) for card in _score(session, day)}
     rows: list[SupplierComparisonRow] = []
     for approval in _approvals(session, product_id):
-        card = get_scorecard(session, user, approval.supplier_id, day)
+        card = cards.get(approval.supplier_id)
+        if card is None:
+            raise NotFoundError("supplier not found")
         stability = _stability(card)
         quoted = resolve_lead_time(
             approval.supplier,
