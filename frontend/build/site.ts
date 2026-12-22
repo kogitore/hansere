@@ -1,0 +1,100 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import type { Plugin } from 'vite'
+
+const defaultOrigin = 'https://kogs.si'
+const sourceHref = 'https://github.com/kogitore/hansere'
+
+type Copy = Record<string, string>
+
+function siteOrigin(): string {
+  const configured = process.env.VITE_SITE_URL
+  const raw = configured === undefined || configured.trim() === '' ? defaultOrigin : configured.trim()
+  return raw.replace(/\/+$/u, '')
+}
+
+function loadCopy(file: string): Copy {
+  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
+  if (typeof parsed !== 'object' || parsed === null) return {}
+  const copy: Copy = {}
+  for (const [key, value] of Object.entries(parsed)) {
+    if (typeof value === 'string') copy[key] = value
+  }
+  return copy
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
+function head(site: string, copy: Copy): string {
+  const title = escapeHtml(copy['landing.meta.title'] ?? '')
+  const description = escapeHtml(copy['landing.meta.description'] ?? '')
+  return [
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}" />`,
+    `<link rel="canonical" href="${site}/" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:url" content="${site}/" />`,
+    `<meta property="og:title" content="${title}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:image" content="${site}/og.png" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+  ].join('')
+}
+
+function noscriptBlock(copy: Copy, heading: 'h1' | 'h2', lang?: string): string {
+  const langAttr = lang === undefined ? '' : ` lang="${lang}"`
+  const title = escapeHtml(copy['landing.hero.title'] ?? '')
+  const tagline = escapeHtml(copy['landing.hero.tagline'] ?? '')
+  const note = escapeHtml(copy['landing.demoNote'] ?? '')
+  const login = escapeHtml(copy['landing.logIn'] ?? '')
+  const source = escapeHtml(copy['landing.source.link'] ?? '')
+  return `<div${langAttr}><${heading}>${title}</${heading}><p>${tagline}</p><p>${note}</p><a href="/login">${login}</a><a href="${sourceHref}">${source}</a></div>`
+}
+
+function stripGenerated(html: string): string {
+  return html
+    .replace(/<title>[\s\S]*?<\/title>\s*/gu, '')
+    .replace(/<meta name="description"[\s\S]*?>\s*/gu, '')
+    .replace(/<link rel="canonical"[\s\S]*?>\s*/gu, '')
+    .replace(/<meta property="og:[^>]*>\s*/gu, '')
+    .replace(/<meta name="twitter:card"[^>]*>\s*/gu, '')
+    .replace(/<noscript>[\s\S]*?<\/noscript>\s*/gu, '')
+}
+
+export function sitePlugin(): Plugin {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const en = loadCopy(resolve(root, 'src/i18n/locales/en/landing.json'))
+  const zh = loadCopy(resolve(root, 'src/i18n/locales/zh-Hant/landing.json'))
+  return {
+    name: 'hansere-site',
+    transformIndexHtml(html) {
+      const site = siteOrigin()
+      const stripped = stripGenerated(html)
+      const withHead = stripped.replace('</head>', `${head(site, en)}</head>`)
+      const block = `<noscript>${noscriptBlock(en, 'h1')}${noscriptBlock(zh, 'h2', 'zh-Hant')}</noscript>`
+      return withHead.replace('<div id="root">', `${block}<div id="root">`)
+    },
+    generateBundle() {
+      const site = siteOrigin()
+      this.emitFile({
+        type: 'asset',
+        fileName: 'robots.txt',
+        source: `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${site}/sitemap.xml\n`,
+      })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${site}/</loc></url>\n</urlset>\n`,
+      })
+    },
+  }
+}
