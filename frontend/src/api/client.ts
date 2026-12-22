@@ -16,6 +16,8 @@ client.use({
     if (response.status !== 401) return
     const url = new URL(request.url, 'http://localhost')
     if (request.method === 'POST' && url.pathname === '/api/auth/login') return
+    if (request.method === 'POST' && url.pathname === '/api/auth/demo-login') return
+    if (request.method === 'GET' && url.pathname === '/api/auth/me') return
     unauthorizedHandler?.()
   },
 })

@@ -1,8 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { sitePlugin } from './build/site.ts'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), sitePlugin()],
   server: {
     port: Number(process.env.WEB_PORT || 5173),
     strictPort: true,

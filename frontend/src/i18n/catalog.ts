@@ -8,6 +8,7 @@ import errors from './locales/en/errors.json'
 import formatCatalog from './locales/en/format.json'
 import help from './locales/en/help.json'
 import inventory from './locales/en/inventory.json'
+import landing from './locales/en/landing.json'
 import leadTimes from './locales/en/leadTimes.json'
 import nav from './locales/en/nav.json'
 import notes from './locales/en/notes.json'
@@ -34,6 +35,7 @@ type EnShape = typeof auth &
   typeof formatCatalog &
   typeof help &
   typeof inventory &
+  typeof landing &
   typeof leadTimes &
   typeof nav &
   typeof notes &
@@ -60,6 +62,7 @@ export const en: EnShape = {
   ...formatCatalog,
   ...help,
   ...inventory,
+  ...landing,
   ...leadTimes,
   ...nav,
   ...notes,

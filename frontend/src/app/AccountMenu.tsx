@@ -12,7 +12,7 @@ export function useLogout() {
   return async () => {
     await client.POST('/api/auth/logout')
     setUser(null)
-    navigate('/login')
+    navigate('/')
   }
 }
 

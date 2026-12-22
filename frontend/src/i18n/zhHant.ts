@@ -8,6 +8,7 @@ import errors from './locales/zh-Hant/errors.json'
 import formatCatalog from './locales/zh-Hant/format.json'
 import help from './locales/zh-Hant/help.json'
 import inventory from './locales/zh-Hant/inventory.json'
+import landing from './locales/zh-Hant/landing.json'
 import leadTimes from './locales/zh-Hant/leadTimes.json'
 import nav from './locales/zh-Hant/nav.json'
 import notes from './locales/zh-Hant/notes.json'
@@ -36,6 +37,7 @@ export const zhHant: Catalog = {
   ...formatCatalog,
   ...help,
   ...inventory,
+  ...landing,
   ...leadTimes,
   ...nav,
   ...notes,

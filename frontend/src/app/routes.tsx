@@ -1,15 +1,16 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
-import { Outlet, type RouteObject } from 'react-router'
+import { Outlet, useLocation, type RouteObject } from 'react-router'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { DashboardPage } from '../pages/DashboardPage.tsx'
 import { AppLayout } from './AppLayout.tsx'
-import { AuthProvider, useCurrentUser } from './AuthProvider.tsx'
+import { AuthProvider, useAuth, useCurrentUser } from './AuthProvider.tsx'
 import { RouteFallback } from './RouteFallback.tsx'
 
 function lazyPage<T extends ComponentType>(load: () => Promise<T>) {
   return lazy(() => load().then((component) => ({ default: component })))
 }
 
+const LandingPage = lazyPage(() => import('../landing/LandingPage.tsx').then((module) => module.LandingPage))
 const LoginPage = lazyPage(() => import('../pages/LoginPage.tsx').then((module) => module.LoginPage))
 const ApprovedSuppliersPage = lazyPage(() =>
   import('../pages/ApprovedSuppliersPage.tsx').then((module) => module.ApprovedSuppliersPage),
@@ -97,6 +98,21 @@ function LoginRoute() {
   )
 }
 
+function LandingRoute() {
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <LandingPage />
+    </Suspense>
+  )
+}
+
+function ShellOrLanding() {
+  const { user } = useAuth()
+  const location = useLocation()
+  if (user === null && location.pathname === '/') return <LandingRoute />
+  return <AppLayout />
+}
+
 function PageOutlet() {
   return (
     <Suspense fallback={<RouteFallback />}>
@@ -113,7 +129,7 @@ export function routes(): RouteObject[] {
         { path: '/login', element: <LoginRoute /> },
         {
           path: '/',
-          element: <AppLayout />,
+          element: <ShellOrLanding />,
           children: [
             {
               element: <PageOutlet />,

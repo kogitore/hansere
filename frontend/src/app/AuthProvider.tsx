@@ -65,7 +65,9 @@ export function AuthProvider() {
           return
         }
         setUserRef.current(null)
-        if (result.response.status !== 401) redirectToLogin()
+        const path = locationRef.current.pathname
+        if (result.response.status === 401 && (path === '/login' || path === '/')) return
+        redirectToLogin()
       },
       (reason: unknown) => {
         if (!active) return
@@ -83,7 +85,8 @@ export function AuthProvider() {
 
   const value = useMemo(() => ({ user: session.user, setUser }), [session.user, setUser])
   let body: ReactNode
-  if (session.status === 'loading' || (session.status === 'anonymous' && location.pathname !== '/login')) {
+  const holdAnonymous = session.status === 'anonymous' && location.pathname !== '/login' && location.pathname !== '/'
+  if (session.status === 'loading' || holdAnonymous) {
     body = <LoadingState label={t('common.loadingSession')} />
   } else {
     body = <Outlet />
