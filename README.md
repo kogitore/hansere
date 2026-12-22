@@ -23,12 +23,12 @@ hansere puts each order and every answer to it on one record that both sides can
 | Changes | Raise, accept or reject change requests | Raise, accept or reject change requests on own orders |
 | Shipments | Track shipments and ETAs by shipping method | Record and cancel shipments on own orders |
 | Goods receipts | Receive full or partial quantities with rejected quantities; open and close non-conformances | See receipts on own orders; respond to non-conformances |
-| Master data | Suppliers, products, approved suppliers per SKU, shipping methods | Own company profile and certificates |
+| Master data | Suppliers, products, approved suppliers per SKU, lead times, shipping methods | Own company profile and certificates |
 | Inventory | On hand, on order, below-reorder flag, append-only movement ledger | No access |
 | Scorecards | All suppliers, ranked, with tunable weights | Own scorecard only, without rank |
 | Comparison and reports | Multi-source SKU comparison; supplier ranking, on-time trend, lead time, open-PO aging, spend | No access |
 
-Access is enforced in the service layer: another supplier's record returns 404, and buyer-only actions return 403. Waits show staged "thinking" steps built only from the response data. They can be turned off with `VITE_THINKING=off`.
+Another supplier's record returns 404. Buyer-only actions return 403. Waits show staged "thinking" steps built only from the response data. They can be turned off with `VITE_THINKING=off`.
 
 ## Run it locally
 
@@ -94,10 +94,17 @@ Running the seed again does not duplicate anything: master data is upserted by i
 
 hansere is named after the Hanse, the Hanseatic League of medieval Northern Europe: merchant cities bound by trade, with shared trading posts and warehouses along their supply routes.
 
+## Out of scope
+
+- ERP cashflow, basic finance, and the general ledger.
+- Invoices, payments, and taxes.
+- Matching a purchase order, a receipt, and an invoice, including any list of invoice-versus-receipt discrepancies.
+- More than one currency.
+- Sales orders, stock transfers, lot or serial tracking, and emailing or PDF documents.
+
 ## Known limitations
 
 - No self-service registration or password reset.
-- No sales side, stock transfers or multi-currency.
 
 ## License
 
