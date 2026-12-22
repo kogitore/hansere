@@ -1,6 +1,7 @@
 import { useCurrentUser } from '../app/AuthProvider.tsx'
 import { CertificatePanel } from '../components/CertificatePanel.tsx'
 import { PrivateNotesPanel } from '../components/PrivateNotesPanel.tsx'
+import { PublicKeysPanel } from '../components/PublicKeysPanel.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
@@ -21,6 +22,7 @@ export function MyCompanyPage() {
       ) : (
         <>
           <CertificatePanel supplierId={supplierId} scoped={false} pageTitle={title} />
+          <PublicKeysPanel supplierId={supplierId} />
           <PrivateNotesPanel subject={{ kind: 'supplier', id: supplierId }} />
         </>
       )}

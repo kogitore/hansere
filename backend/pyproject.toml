@@ -10,6 +10,7 @@ dependencies = [
     "mcp==2.3.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
+    "pysequoia==0.1.36",
     "python-dotenv>=1.2.4",
     "sqlalchemy>=2",
     "uvicorn[standard]>=0.56.0",

@@ -44,5 +44,9 @@
   "errors.validation.missing": "必填",
   "errors.validation.greater_than_equal": "必須是 0 以上",
   "errors.validation.decimal_parsing": "必須是數字",
-  "errors.validation.invalid": "不正確"
+  "errors.validation.invalid": "不正確",
+  "errors.invalid_public_key": "公開金鑰不符合要求",
+  "errors.fingerprint_taken": "這個指紋已經登記",
+  "errors.active_conflict": "只能有一把使用中的金鑰",
+  "errors.already_revoked": "這把金鑰已經撤銷"
 }

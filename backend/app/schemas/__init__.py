@@ -1298,10 +1298,14 @@ __all__ = [
     "SpendGroupBy",
     "SpendReport",
     "SpendRow",
+    "PublicKeyStatus",
+    "PublicKeyUsage",
     "Supplier",
     "SupplierCertificate",
     "SupplierCertificateCreate",
     "SupplierCertificateUpdate",
+    "SupplierPublicKey",
+    "SupplierPublicKeyCreate",
     "SupplierComparison",
     "SupplierComparisonRow",
     "SupplierCreate",
@@ -1325,3 +1329,45 @@ class PrivateNote(APIModel):
     body: str
     author_display_name: str
     created_at: datetime
+
+
+class PublicKeyStatus(StrEnum):
+    PENDING = "pending"
+    ACTIVE = "active"
+    RETIRED = "retired"
+    REVOKED = "revoked"
+
+
+class PublicKeyUsage(StrEnum):
+    ENCRYPT_AND_VERIFY = "encrypt_and_verify"
+    VERIFY_ONLY = "verify_only"
+    NONE = "none"
+
+
+def _optional_integer_schema(schema: dict[str, object]) -> None:
+    title = schema.get("title")
+    schema.clear()
+    schema["type"] = "integer"
+    if isinstance(title, str):
+        schema["title"] = title
+
+
+class SupplierPublicKeyCreate(APIModel):
+    armored_public_key: Annotated[str, Field(min_length=1)]
+    replaces_id: Annotated[int | None, Field(json_schema_extra=_optional_integer_schema)] = None
+
+
+class SupplierPublicKey(APIModel):
+    id: int
+    supplier_id: int
+    fingerprint: str
+    key_expires_at: Timestamp | None
+    algorithm: str
+    status: PublicKeyStatus
+    usage: PublicKeyUsage
+    currently_valid: bool
+    created_at: Timestamp
+    confirmed_at: Timestamp | None
+    revoked_at: Timestamp | None
+    replaces_id: int | None
+    pending_expires_at: Timestamp | None

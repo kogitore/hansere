@@ -29,6 +29,7 @@ from app.api.routes import (
     shipments,
     shipping_methods,
     supplier_certificates,
+    supplier_public_keys,
     suppliers,
     warehouses,
 )
@@ -138,6 +139,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         change_requests,
         nonconformances,
         supplier_certificates,
+        supplier_public_keys,
         inventory,
         scorecards,
         scoring_weights,

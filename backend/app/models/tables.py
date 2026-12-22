@@ -858,3 +858,81 @@ class PrivateNote(Base):
     created_at: Mapped[datetime] = created_at_column()
 
     author: Mapped[User] = relationship()
+
+
+_PUBLIC_KEY_STATUSES = ("pending", "active", "retired", "revoked")
+_OPENPGP_ACTIONS = (
+    "upload",
+    "replace",
+    "revoke",
+    "confirm",
+    "reject",
+    "encrypt",
+    "verify",
+    "decrypt",
+)
+_HELD_FINGERPRINT = (
+    "confirmed_at IS NOT NULL OR "
+    "(status = 'pending' AND revoked_at IS NULL AND pending_expires_at IS NOT NULL)"
+)
+
+
+class SupplierPublicKey(IdentityMixin, Base):
+    __tablename__ = "supplier_public_keys"
+    __table_args__ = (
+        enum_values_check("status", _PUBLIC_KEY_STATUSES, "status"),
+        CheckConstraint("fingerprint ~ '^[0-9a-f]{40}$'", name="fingerprint"),
+        Index(
+            "uq_supplier_public_keys_one_active",
+            "supplier_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
+        ),
+        Index(
+            "uq_supplier_public_keys_fingerprint_held",
+            "fingerprint",
+            unique=True,
+            postgresql_where=text(_HELD_FINGERPRINT),
+        ),
+    )
+
+    supplier_id: Mapped[int] = mapped_column(
+        ForeignKey("suppliers.id", ondelete="RESTRICT"),
+        index=True,
+    )
+    armored_public_key: Mapped[str] = mapped_column(Text)
+    fingerprint: Mapped[str] = mapped_column(String(40))
+    key_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    algorithm: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16))
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = created_at_column()
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    replaces_id: Mapped[int | None] = mapped_column(
+        ForeignKey("supplier_public_keys.id", ondelete="RESTRICT"),
+    )
+    pending_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OpenPgpAudit(IdentityMixin, Base):
+    __tablename__ = "openpgp_audit"
+    __table_args__ = (
+        enum_values_check("action", _OPENPGP_ACTIONS, "action"),
+        enum_values_check("outcome", ("success", "failure"), "outcome"),
+        CheckConstraint(
+            "fingerprint IS NULL OR fingerprint ~ '^[0-9a-f]{40}$'",
+            name="fingerprint",
+        ),
+    )
+
+    created_at: Mapped[datetime] = created_at_column()
+    actor_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    supplier_id: Mapped[int | None] = mapped_column(ForeignKey("suppliers.id", ondelete="RESTRICT"))
+    action: Mapped[str] = mapped_column(String(16))
+    outcome: Mapped[str] = mapped_column(String(16))
+    failure_class: Mapped[str | None] = mapped_column(String(64))
+    fingerprint: Mapped[str | None] = mapped_column(String(40))
+    object_kind: Mapped[str] = mapped_column(String(64))
+    object_id: Mapped[int | None] = mapped_column(BigInteger)

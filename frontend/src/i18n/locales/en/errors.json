@@ -44,5 +44,9 @@
   "errors.validation.missing": "is required",
   "errors.validation.greater_than_equal": "must be 0 or more",
   "errors.validation.decimal_parsing": "must be a number",
-  "errors.validation.invalid": "is not valid"
+  "errors.validation.invalid": "is not valid",
+  "errors.invalid_public_key": "The public key was rejected",
+  "errors.fingerprint_taken": "This fingerprint is already registered",
+  "errors.active_conflict": "One active key is allowed",
+  "errors.already_revoked": "The key is already revoked"
 }

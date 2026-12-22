@@ -6,6 +6,7 @@ import { client, type ErrorResponse, type Supplier, type SupplierCreate, type Su
 import { useApi } from '../components/apiQuery.ts'
 import { CertificatePanel } from '../components/CertificatePanel.tsx'
 import { PrivateNotesPanel } from '../components/PrivateNotesPanel.tsx'
+import { PublicKeysPanel } from '../components/PublicKeysPanel.tsx'
 import { ActiveBadge } from '../components/badges.tsx'
 import { DataTable } from '../components/DataTable.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
@@ -122,6 +123,9 @@ export function SuppliersPage() {
                       <Button aria-label={t('suppliers.list.certificatesFor', { code: supplier.code })} onClick={() => setSelectedId(supplier.id)}>
                         {t('suppliers.list.certificates')}
                       </Button>
+                      <Button aria-label={t('suppliers.publicKeys.openFor', { code: supplier.code })} onClick={() => setSelectedId(supplier.id)}>
+                        {t('suppliers.publicKeys.open')}
+                      </Button>
                       <Button onClick={() => setDialog({ kind: 'edit', supplier })}>{t('common.edit')}</Button>
                     </td>
                   </tr>
@@ -158,7 +162,8 @@ export function SuppliersPage() {
           <CertificatePanel key={selected.id} supplierId={selected.id} scoped />
         </section>
       ) : null}
-      {selected ? <PrivateNotesPanel key={selected.id} subject={{ kind: 'supplier', id: selected.id }} /> : null}
+      {selected ? <PublicKeysPanel key={`public-keys-${selected.id}`} supplierId={selected.id} /> : null}
+      {selected ? <PrivateNotesPanel key={`notes-${selected.id}`} subject={{ kind: 'supplier', id: selected.id }} /> : null}
     </div>
   )
 }
