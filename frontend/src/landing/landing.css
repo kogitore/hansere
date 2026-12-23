@@ -359,6 +359,27 @@
   padding: 0.75rem 1rem;
 }
 
+.lp-features {
+  display: grid;
+  gap: 2rem;
+  margin-top: 1rem;
+}
+
+.lp-feature {
+  display: grid;
+  gap: 1rem;
+}
+
+.lp-feature-points {
+  margin: 0;
+  padding: 0 0 0 1.25rem;
+  color: var(--lp-ink-2);
+}
+
+.lp-feature-points ::marker {
+  color: var(--lp-ink-2);
+}
+
 .lp-flow {
   display: grid;
   gap: 0.75rem;
@@ -431,6 +452,24 @@
 @media (min-width: 64rem) {
   .lp-cards-4 {
     grid-template-columns: repeat(4, 1fr);
+  }
+
+  .lp-features {
+    gap: 3rem;
+  }
+
+  .lp-feature {
+    align-items: center;
+    gap: 2rem;
+    grid-template-columns: 5fr 7fr;
+  }
+
+  .lp-feature:nth-child(even) {
+    grid-template-columns: 7fr 5fr;
+  }
+
+  .lp-feature:nth-child(even) .lp-shot {
+    order: -1;
   }
 }
 

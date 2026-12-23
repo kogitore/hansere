@@ -16,6 +16,56 @@ const sourceHref = 'https://github.com/kogitore/hansere'
 const makerHref = 'https://kogitore.com'
 const problems = ['landing.problem.1', 'landing.problem.2', 'landing.problem.3', 'landing.problem.4'] as const
 const steps = ['landing.flow.1', 'landing.flow.2', 'landing.flow.3', 'landing.flow.4', 'landing.flow.5', 'landing.flow.6'] as const
+const features = [
+  {
+    shot: 'orders',
+    title: 'landing.features.orders.title',
+    body: 'landing.features.orders.body',
+    points: ['landing.features.orders.1', 'landing.features.orders.2', 'landing.features.orders.3'],
+    alt: 'landing.features.orders.alt',
+    caption: 'landing.features.orders.caption',
+  },
+  {
+    shot: 'inbound',
+    title: 'landing.features.inbound.title',
+    body: 'landing.features.inbound.body',
+    points: ['landing.features.inbound.1', 'landing.features.inbound.2', 'landing.features.inbound.3'],
+    alt: 'landing.features.inbound.alt',
+    caption: 'landing.features.inbound.caption',
+  },
+  {
+    shot: 'quality',
+    title: 'landing.features.quality.title',
+    body: 'landing.features.quality.body',
+    points: ['landing.features.quality.1', 'landing.features.quality.2', 'landing.features.quality.3'],
+    alt: 'landing.features.quality.alt',
+    caption: 'landing.features.quality.caption',
+  },
+  {
+    shot: 'inventory',
+    title: 'landing.features.inventory.title',
+    body: 'landing.features.inventory.body',
+    points: ['landing.features.inventory.1', 'landing.features.inventory.2', 'landing.features.inventory.3'],
+    alt: 'landing.features.inventory.alt',
+    caption: 'landing.features.inventory.caption',
+  },
+  {
+    shot: 'scorecards',
+    title: 'landing.features.scorecards.title',
+    body: 'landing.features.scorecards.body',
+    points: ['landing.features.scorecards.1', 'landing.features.scorecards.2', 'landing.features.scorecards.3'],
+    alt: 'landing.features.scorecards.alt',
+    caption: 'landing.features.scorecards.caption',
+  },
+  {
+    shot: 'reports',
+    title: 'landing.features.reports.title',
+    body: 'landing.features.reports.body',
+    points: ['landing.features.reports.1', 'landing.features.reports.2', 'landing.features.reports.3'],
+    alt: 'landing.features.reports.alt',
+    caption: 'landing.features.reports.caption',
+  },
+] as const
 
 type DemoAccount = components['schemas']['DemoAccount']
 type RoleName = 'core' | 'satellite'
@@ -58,6 +108,10 @@ function readOffers(data: unknown): Offer[] {
 
 function shotSrc(kind: 'core' | 'satellite', locale: Locale): string {
   return `/landing/${kind}-${locale}.webp`
+}
+
+function featureShotSrc(shot: (typeof features)[number]['shot'], locale: Locale): string {
+  return `/landing/${shot}-${locale}.webp`
 }
 
 function pageIdOf(matches: { handle?: unknown }[]): string {
@@ -356,7 +410,7 @@ export function LandingPage() {
         ) : null}
         {pageId === 'product' ? (
           <>
-            <section id="product" className="lp-section lp-band-canvas">
+            <section id="product" className="lp-section lp-band-raised">
               <div className="lp-wrap">
                 <h1 className="lp-page-title">{t('landing.product.title')}</h1>
                 <p className="lp-lead">{t('landing.product.body')}</p>
@@ -383,6 +437,38 @@ export function LandingPage() {
                     />
                     <figcaption>{t('landing.product.satelliteCaption')}</figcaption>
                   </figure>
+                </div>
+              </div>
+            </section>
+            <section id="features" className="lp-section lp-band-canvas">
+              <div className="lp-wrap">
+                <h2>{t('landing.features.title')}</h2>
+                <p className="lp-lead">{t('landing.features.body')}</p>
+                <div className="lp-features">
+                  {features.map((feature) => (
+                    <article key={feature.shot} className="lp-feature">
+                      <div className="lp-feature-copy lp-stack">
+                        <h3>{t(feature.title)}</h3>
+                        <p>{t(feature.body)}</p>
+                        <ul className="lp-feature-points">
+                          {feature.points.map((key) => (
+                            <li key={key}>{t(key)}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <figure className="lp-shot">
+                        <img
+                          src={featureShotSrc(feature.shot, locale)}
+                          alt={t(feature.alt)}
+                          width={1440}
+                          height={900}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        <figcaption>{t(feature.caption)}</figcaption>
+                      </figure>
+                    </article>
+                  ))}
                 </div>
               </div>
             </section>
