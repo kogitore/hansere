@@ -1,0 +1,6 @@
+[
+  { "id": "home", "path": "/" },
+  { "id": "product", "path": "/product/" },
+  { "id": "flow", "path": "/how-it-works/" },
+  { "id": "about", "path": "/about/" }
+]

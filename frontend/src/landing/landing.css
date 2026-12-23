@@ -27,6 +27,10 @@
   font-size: var(--lp-text-hero);
 }
 
+.lp h1.lp-page-title {
+  font-size: var(--lp-text-h2);
+}
+
 .lp h2 {
   margin-bottom: 0.75rem;
   font-size: var(--lp-text-h2);
@@ -55,8 +59,11 @@
   text-underline-offset: 0.18em;
 }
 
-.lp a.lp-accent-link,
-.lp-nav a[aria-current='true'] {
+.lp a.lp-accent-link {
+  color: var(--lp-accent-text);
+}
+
+.lp-nav a[aria-current='page'] {
   color: var(--lp-accent-text);
 }
 

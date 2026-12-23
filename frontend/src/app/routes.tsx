@@ -1,9 +1,10 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
-import { Outlet, useLocation, type RouteObject } from 'react-router'
+import { Outlet, useMatches, type RouteObject } from 'react-router'
+import { AuthProvider, useAuth, useCurrentUser } from './AuthProvider.tsx'
+import landingPages from '../landing/pages.json'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { DashboardPage } from '../pages/DashboardPage.tsx'
 import { AppLayout } from './AppLayout.tsx'
-import { AuthProvider, useAuth, useCurrentUser } from './AuthProvider.tsx'
 import { RouteFallback } from './RouteFallback.tsx'
 
 function lazyPage<T extends ComponentType>(load: () => Promise<T>) {
@@ -98,19 +99,57 @@ function LoginRoute() {
   )
 }
 
-function LandingRoute() {
-  return (
-    <Suspense fallback={<RouteFallback />}>
-      <LandingPage />
-    </Suspense>
-  )
+function publicPageId(matches: { handle?: unknown }[]): string | undefined {
+  for (const match of matches) {
+    const handle = match.handle
+    if (typeof handle !== 'object' || handle === null) continue
+    if (!('auth' in handle) || handle.auth !== 'public') continue
+    if (!('pageId' in handle) || typeof handle.pageId !== 'string') continue
+    return handle.pageId
+  }
+  return undefined
 }
 
 function ShellOrLanding() {
   const { user } = useAuth()
-  const location = useLocation()
-  if (user === null && location.pathname === '/') return <LandingRoute />
+  const pageId = publicPageId(useMatches())
+  if (pageId !== undefined && !(pageId === 'home' && user !== null)) {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <LandingPage />
+      </Suspense>
+    )
+  }
   return <AppLayout />
+}
+
+function HomeEntry() {
+  const { user } = useAuth()
+  if (user === null) return null
+  return (
+    <CoreOnly>
+      <DashboardPage />
+    </CoreOnly>
+  )
+}
+
+function PublicSlot() {
+  return null
+}
+
+function publicRoutes(): RouteObject[] {
+  const built: RouteObject[] = []
+  for (const page of landingPages) {
+    const handle = { auth: 'public' as const, pageId: page.id }
+    if (page.id === 'home') {
+      built.push({ index: true, handle, element: <HomeEntry /> })
+      continue
+    }
+    const path = page.path.replace(/^\/+|\/+$/g, '')
+    if (path === '') continue
+    built.push({ path, handle, element: <PublicSlot /> })
+  }
+  return built
 }
 
 function PageOutlet() {
@@ -126,15 +165,15 @@ export function routes(): RouteObject[] {
     {
       element: <AuthProvider />,
       children: [
-        { path: '/login', element: <LoginRoute /> },
+        { path: '/login', handle: { auth: 'login' }, element: <LoginRoute /> },
         {
           path: '/',
           element: <ShellOrLanding />,
           children: [
+            ...publicRoutes(),
             {
               element: <PageOutlet />,
               children: [
-                { index: true, element: <CoreOnly><DashboardPage /></CoreOnly> },
                 { path: 'suppliers', element: <CoreOnly><SuppliersPage /></CoreOnly> },
                 { path: 'products', element: <CoreOnly><ProductsPage /></CoreOnly> },
                 { path: 'products/:id/compare', element: <CoreOnly><ProductComparePage /></CoreOnly> },

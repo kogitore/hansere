@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router'
+import { Outlet, useLocation, useMatches, useNavigate } from 'react-router'
 import { client, registerUnauthorizedHandler, type CurrentUser } from '../api/client.ts'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
@@ -26,14 +26,28 @@ export function useCurrentUser(): CurrentUser {
   return user
 }
 
+function authGate(matches: { handle?: unknown }[]): 'public' | 'login' | 'app' {
+  let login = false
+  for (const match of matches) {
+    const handle = match.handle
+    if (typeof handle !== 'object' || handle === null || !('auth' in handle)) continue
+    if (handle.auth === 'public') return 'public'
+    if (handle.auth === 'login') login = true
+  }
+  return login ? 'login' : 'app'
+}
+
 export function AuthProvider() {
   const navigate = useNavigate()
   const location = useLocation()
+  const matches = useMatches()
   const { t } = useI18n()
   const navigateRef = useRef(navigate)
   const locationRef = useRef(location)
+  const matchesRef = useRef(matches)
   navigateRef.current = navigate
   locationRef.current = location
+  matchesRef.current = matches
   const [session, setSession] = useState<{ status: AuthStatus; user: CurrentUser | null }>({
     status: 'loading',
     user: null,
@@ -46,8 +60,8 @@ export function AuthProvider() {
 
   useEffect(() => {
     const redirectToLogin = () => {
+      if (authGate(matchesRef.current) === 'login') return
       const current = locationRef.current
-      if (current.pathname === '/login') return
       const next = `${current.pathname}${current.search}`
       navigateRef.current(`/login?next=${encodeURIComponent(next)}`)
     }
@@ -65,8 +79,8 @@ export function AuthProvider() {
           return
         }
         setUserRef.current(null)
-        const path = locationRef.current.pathname
-        if (result.response.status === 401 && (path === '/login' || path === '/')) return
+        const gate = authGate(matchesRef.current)
+        if (result.response.status === 401 && (gate === 'login' || gate === 'public')) return
         redirectToLogin()
       },
       (reason: unknown) => {
@@ -85,7 +99,8 @@ export function AuthProvider() {
 
   const value = useMemo(() => ({ user: session.user, setUser }), [session.user, setUser])
   let body: ReactNode
-  const holdAnonymous = session.status === 'anonymous' && location.pathname !== '/login' && location.pathname !== '/'
+  const gate = authGate(matches)
+  const holdAnonymous = session.status === 'anonymous' && gate === 'app'
   if (session.status === 'loading' || holdAnonymous) {
     body = <LoadingState label={t('common.loadingSession')} />
   } else {

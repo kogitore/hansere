@@ -1,6 +1,6 @@
 import { Moon, Sun } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
+import { Link, useLocation, useMatches, useNavigate } from 'react-router'
 import { client, type components, type ErrorResponse } from '../api/client.ts'
 import { useAuth } from '../app/AuthProvider.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
@@ -8,18 +8,12 @@ import { toErrorResponse } from '../components/errors.ts'
 import { LanguageMenu } from '../components/LanguageSwitcher.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import type { Locale } from '../i18n/locale.ts'
+import pages from './pages.json'
 import './landing.css'
 
 const themeKey = 'hansere.landing.theme'
 const sourceHref = 'https://github.com/kogitore/hansere'
 const makerHref = 'https://kogitore.com'
-const sections = [
-  ['problem', 'landing.nav.problem'],
-  ['product', 'landing.nav.product'],
-  ['flow', 'landing.nav.flow'],
-  ['roles', 'landing.nav.roles'],
-  ['source', 'landing.nav.source'],
-] as const
 const problems = ['landing.problem.1', 'landing.problem.2', 'landing.problem.3', 'landing.problem.4'] as const
 const steps = ['landing.flow.1', 'landing.flow.2', 'landing.flow.3', 'landing.flow.4', 'landing.flow.5', 'landing.flow.6'] as const
 
@@ -66,17 +60,35 @@ function shotSrc(kind: 'core' | 'satellite', locale: Locale): string {
   return `/landing/${kind}-${locale}.webp`
 }
 
-function SectionLinks({ active }: { active: string }) {
-  const { t } = useI18n()
-  return (
-    <>
-      {sections.map(([id, key]) => (
-        <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined}>
-          {t(key)}
-        </a>
-      ))}
-    </>
-  )
+function pageIdOf(matches: { handle?: unknown }[]): string {
+  for (const match of matches) {
+    const handle = match.handle
+    if (typeof handle !== 'object' || handle === null) continue
+    if (!('auth' in handle) || handle.auth !== 'public') continue
+    if (!('pageId' in handle) || typeof handle.pageId !== 'string') continue
+    return handle.pageId
+  }
+  return 'home'
+}
+
+function navKey(id: string) {
+  if (id === 'product') return 'landing.nav.product' as const
+  if (id === 'flow') return 'landing.nav.flow' as const
+  if (id === 'about') return 'landing.nav.about' as const
+  return null
+}
+
+function keepShownPage(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.button !== 0) return
+  if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
+  event.preventDefault()
+}
+
+function titleKey(id: string) {
+  if (id === 'product') return 'landing.page.product.title' as const
+  if (id === 'flow') return 'landing.page.flow.title' as const
+  if (id === 'about') return 'landing.page.about.title' as const
+  return 'landing.meta.title' as const
 }
 
 function DemoButton({
@@ -108,6 +120,7 @@ function DemoButton({
 
 function CtaGroup({
   slot,
+  signedIn,
   offers,
   status,
   pendingId,
@@ -115,6 +128,7 @@ function CtaGroup({
   onPress,
 }: {
   slot: string
+  signedIn: boolean
   offers: readonly Offer[]
   status: OptionsState['status']
   pendingId: string | null
@@ -124,12 +138,17 @@ function CtaGroup({
   const { t } = useI18n()
   return (
     <div className="lp-cta" role="group" aria-label={t('landing.cta.group')}>
-      {status === 'unavailable' ? (
+      {signedIn ? (
+        <Link className="lp-btn lp-btn-secondary" to="/">
+          {t('landing.openApp')}
+        </Link>
+      ) : null}
+      {!signedIn && status === 'unavailable' ? (
         <Link className="lp-btn lp-btn-secondary" to="/login">
           {t('landing.logIn')}
         </Link>
       ) : null}
-      {status === 'ready'
+      {!signedIn && status === 'ready'
         ? offers.map((offer) => (
             <DemoButton
               key={offer.role}
@@ -140,56 +159,54 @@ function CtaGroup({
             />
           ))
         : null}
-      <ErrorAlert error={status === 'ready' ? error : null} />
+      {!signedIn ? <ErrorAlert error={status === 'ready' ? error : null} /> : null}
     </div>
   )
 }
 
 export function LandingPage() {
   const { locale, t } = useI18n()
-  const { setUser } = useAuth()
+  const { user, setUser } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const pageId = pageIdOf(useMatches())
   const navId = useId()
   const lock = useRef(false)
+  const skipScroll = useRef(true)
   const [theme, setTheme] = useState(readTheme)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [active, setActive] = useState('')
   const [options, setOptions] = useState<OptionsState>({ status: 'loading' })
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [error, setError] = useState<ErrorResponse | null>(null)
   const themeLabel = theme === 'dark' ? t('landing.theme.toLight') : t('landing.theme.toDark')
+  const signedIn = user !== null
   const offers = options.status === 'ready' ? options.offers : []
   const coreOffer = offers.find((offer) => offer.role === 'core') ?? null
   const satelliteOffer = offers.find((offer) => offer.role === 'satellite') ?? null
+  const tabs = pages.filter((page) => navKey(page.id) !== null)
 
   useEffect(() => {
     const previous = document.title
-    document.title = t('landing.meta.title')
+    document.title = t(titleKey(pageId))
     return () => {
       document.title = previous
     }
-  }, [locale, t])
+  }, [pageId, locale, t])
 
   useEffect(() => {
-    if (typeof IntersectionObserver !== 'function') return
-    const nodes = sections
-      .map(([id]) => document.getElementById(id))
-      .filter((node): node is HTMLElement => node !== null)
-    if (nodes.length === 0) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0]
-        if (visible !== undefined) setActive(visible.target.id)
-      },
-      { rootMargin: '-20% 0% -55% 0%', threshold: [0.15, 0.4, 0.75] },
-    )
-    for (const node of nodes) observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+    if (skipScroll.current) {
+      skipScroll.current = false
+      return
+    }
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (user !== null) return
     const controller = new AbortController()
     let activeRequest = true
     client.GET('/api/auth/options', { signal: controller.signal }).then(
@@ -211,7 +228,7 @@ export function LandingPage() {
       activeRequest = false
       controller.abort()
     }
-  }, [])
+  }, [user])
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -243,6 +260,8 @@ export function LandingPage() {
     setPendingId(null)
   }
 
+  const cta = { signedIn, offers, status: options.status, pendingId, error, onPress: press }
+
   return (
     <div className="lp" data-theme={theme}>
       <a className="lp-skip" href="#main">
@@ -250,9 +269,15 @@ export function LandingPage() {
       </a>
       <header className="lp-header">
         <div className="lp-bar">
-          <span className="lp-brand" translate="no">
+          <Link
+            className="lp-brand"
+            to="/"
+            translate="no"
+            aria-current={pageId === 'home' ? 'page' : undefined}
+            onClick={pageId === 'home' ? keepShownPage : undefined}
+          >
             {t('landing.brand')}
-          </span>
+          </Link>
           <button
             type="button"
             className="lp-nav-toggle"
@@ -263,153 +288,173 @@ export function LandingPage() {
             {t('landing.nav.menu')}
           </button>
           <nav id={navId} className="lp-nav" aria-label={t('landing.nav.label')} data-open={menuOpen ? 'true' : 'false'}>
-            <SectionLinks active={active} />
+            {tabs.map((page) => {
+              const key = navKey(page.id)
+              if (key === null) return null
+              return (
+                <Link
+                  key={page.id}
+                  to={page.path}
+                  aria-current={page.id === pageId ? 'page' : undefined}
+                  onClick={page.id === pageId ? keepShownPage : undefined}
+                >
+                  {t(key)}
+                </Link>
+              )
+            })}
           </nav>
           <div className="lp-tools">
             <LanguageMenu />
             <button type="button" className="lp-icon-btn" aria-label={themeLabel} onClick={toggleTheme}>
               {theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
             </button>
-            <Link className="lp-header-login" to="/login">
-              {t('landing.logIn')}
-            </Link>
+            {signedIn ? (
+              <Link className="lp-header-login" to="/">
+                {t('landing.openApp')}
+              </Link>
+            ) : (
+              <Link className="lp-header-login" to="/login">
+                {t('landing.logIn')}
+              </Link>
+            )}
           </div>
         </div>
       </header>
       <main id="main">
-        <section className="lp-section lp-band-canvas">
-          <div className="lp-wrap">
-            <div className="lp-hero-frame">
-              <div className="lp-hero-bg" aria-hidden="true">
-                <div className="lp-hero-glow" />
-                <div className="lp-hero-grid" />
+        {pageId === 'home' ? (
+          <>
+            <section className="lp-section lp-band-canvas">
+              <div className="lp-wrap">
+                <div className="lp-hero-frame">
+                  <div className="lp-hero-bg" aria-hidden="true">
+                    <div className="lp-hero-glow" />
+                    <div className="lp-hero-grid" />
+                  </div>
+                  <div className="lp-hero-copy lp-narrow">
+                    <p className="lp-eyebrow">{t('landing.hero.eyebrow')}</p>
+                    <h1>{t('landing.hero.title')}</h1>
+                    <p className="lp-lead">{t('landing.hero.tagline')}</p>
+                    <CtaGroup slot="hero" {...cta} />
+                    <p className="lp-muted">{t('landing.demoNote')}</p>
+                  </div>
+                </div>
               </div>
-              <div className="lp-hero-copy lp-narrow">
-                <p className="lp-eyebrow">{t('landing.hero.eyebrow')}</p>
-                <h1>{t('landing.hero.title')}</h1>
-                <p className="lp-lead">{t('landing.hero.tagline')}</p>
-                <CtaGroup
-                  slot="hero"
-                  offers={offers}
-                  status={options.status}
-                  pendingId={pendingId}
-                  error={error}
-                  onPress={press}
-                />
-                <p className="lp-muted">{t('landing.demoNote')}</p>
+            </section>
+            <section id="problem" className="lp-section lp-band-raised">
+              <div className="lp-wrap">
+                <h2>{t('landing.problem.title')}</h2>
+                <ul className="lp-cards lp-cards-4">
+                  {problems.map((key) => (
+                    <li key={key} className="lp-card">
+                      {t(key)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          </>
+        ) : null}
+        {pageId === 'product' ? (
+          <>
+            <section id="product" className="lp-section lp-band-canvas">
+              <div className="lp-wrap">
+                <h1 className="lp-page-title">{t('landing.product.title')}</h1>
+                <p className="lp-lead">{t('landing.product.body')}</p>
+                <div className="lp-shots">
+                  <figure className="lp-shot">
+                    <img
+                      src={shotSrc('core', locale)}
+                      alt={t('landing.product.coreAlt')}
+                      width={1440}
+                      height={900}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <figcaption>{t('landing.product.coreCaption')}</figcaption>
+                  </figure>
+                  <figure className="lp-shot">
+                    <img
+                      src={shotSrc('satellite', locale)}
+                      alt={t('landing.product.satelliteAlt')}
+                      width={1440}
+                      height={900}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <figcaption>{t('landing.product.satelliteCaption')}</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </section>
+            <section id="roles" className="lp-section lp-band-raised">
+              <div className="lp-wrap">
+                <h2>{t('landing.roles.title')}</h2>
+                <div className="lp-cards lp-cards-2">
+                  <article className="lp-card lp-stack">
+                    <h3>{t('landing.roles.coreTitle')}</h3>
+                    <p>{t('landing.roles.coreBody')}</p>
+                    {!signedIn && coreOffer !== null ? (
+                      <DemoButton id="roles-core" offer={coreOffer} pendingId={pendingId} onPress={press} />
+                    ) : null}
+                  </article>
+                  <article className="lp-card lp-stack">
+                    <h3>{t('landing.roles.satelliteTitle')}</h3>
+                    <p>{t('landing.roles.satelliteBody')}</p>
+                    {!signedIn && satelliteOffer !== null ? (
+                      <DemoButton id="roles-satellite" offer={satelliteOffer} pendingId={pendingId} onPress={press} />
+                    ) : null}
+                  </article>
+                </div>
+                {!signedIn ? (
+                  <div className="lp-roles-alert">
+                    <ErrorAlert error={options.status === 'ready' ? error : null} />
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          </>
+        ) : null}
+        {pageId === 'flow' ? (
+          <section id="flow" className="lp-section lp-band-raised">
+            <div className="lp-wrap">
+              <div className="lp-narrow">
+                <h1 className="lp-page-title">{t('landing.flow.title')}</h1>
+                <ol className="lp-flow">
+                  {steps.map((key) => (
+                    <li key={key}>{t(key)}</li>
+                  ))}
+                </ol>
               </div>
             </div>
-          </div>
-        </section>
-        <section id="problem" className="lp-section lp-band-raised">
-          <div className="lp-wrap">
-            <h2>{t('landing.problem.title')}</h2>
-            <ul className="lp-cards lp-cards-4">
-              {problems.map((key) => (
-                <li key={key} className="lp-card">
-                  {t(key)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-        <section id="product" className="lp-section lp-band-canvas">
-          <div className="lp-wrap">
-            <h2>{t('landing.product.title')}</h2>
-            <p className="lp-lead">{t('landing.product.body')}</p>
-            <div className="lp-shots">
-              <figure className="lp-shot">
-                <img
-                  src={shotSrc('core', locale)}
-                  alt={t('landing.product.coreAlt')}
-                  width={1440}
-                  height={900}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <figcaption>{t('landing.product.coreCaption')}</figcaption>
-              </figure>
-              <figure className="lp-shot">
-                <img
-                  src={shotSrc('satellite', locale)}
-                  alt={t('landing.product.satelliteAlt')}
-                  width={1440}
-                  height={900}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <figcaption>{t('landing.product.satelliteCaption')}</figcaption>
-              </figure>
+          </section>
+        ) : null}
+        {pageId === 'about' ? (
+          <section id="source" className="lp-section lp-band-raised">
+            <div className="lp-wrap">
+              <h1 className="lp-page-title">{t('landing.about.title')}</h1>
+              <div className="lp-cards lp-cards-2">
+                <article className="lp-card lp-stack">
+                  <h2 className="lp-card-title">{t('landing.source.title')}</h2>
+                  <p>{t('landing.source.body')}</p>
+                  <a className="lp-accent-link" href={sourceHref}>
+                    {t('landing.source.link')}
+                  </a>
+                </article>
+                <article className="lp-card lp-stack">
+                  <h2 className="lp-card-title">{t('landing.name.title')}</h2>
+                  <p>{t('landing.name.body')}</p>
+                </article>
+              </div>
             </div>
-          </div>
-        </section>
-        <section id="flow" className="lp-section lp-band-raised">
-          <div className="lp-wrap">
-            <div className="lp-narrow">
-              <h2>{t('landing.flow.title')}</h2>
-              <ol className="lp-flow">
-                {steps.map((key) => (
-                  <li key={key}>{t(key)}</li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
-        <section id="roles" className="lp-section lp-band-canvas">
-          <div className="lp-wrap">
-            <h2>{t('landing.roles.title')}</h2>
-            <div className="lp-cards lp-cards-2">
-              <article className="lp-card lp-stack">
-                <h3>{t('landing.roles.coreTitle')}</h3>
-                <p>{t('landing.roles.coreBody')}</p>
-                {coreOffer !== null ? (
-                  <DemoButton id="roles-core" offer={coreOffer} pendingId={pendingId} onPress={press} />
-                ) : null}
-              </article>
-              <article className="lp-card lp-stack">
-                <h3>{t('landing.roles.satelliteTitle')}</h3>
-                <p>{t('landing.roles.satelliteBody')}</p>
-                {satelliteOffer !== null ? (
-                  <DemoButton id="roles-satellite" offer={satelliteOffer} pendingId={pendingId} onPress={press} />
-                ) : null}
-              </article>
-            </div>
-            <div className="lp-roles-alert">
-              <ErrorAlert error={options.status === 'ready' ? error : null} />
-            </div>
-          </div>
-        </section>
-        <section id="source" className="lp-section lp-band-raised">
-          <div className="lp-wrap">
-            <div className="lp-cards lp-cards-2">
-              <article className="lp-card lp-stack">
-                <h2 className="lp-card-title">{t('landing.source.title')}</h2>
-                <p>{t('landing.source.body')}</p>
-                <a className="lp-accent-link" href={sourceHref}>
-                  {t('landing.source.link')}
-                </a>
-              </article>
-              <article className="lp-card lp-stack">
-                <h2 className="lp-card-title">{t('landing.name.title')}</h2>
-                <p>{t('landing.name.body')}</p>
-              </article>
-            </div>
-          </div>
-        </section>
+          </section>
+        ) : null}
         <section className="lp-section lp-band-canvas">
           <div className="lp-wrap">
             <div className="lp-final">
               <div className="lp-narrow lp-stack">
                 <h2>{t('landing.final.title')}</h2>
                 <p className="lp-lead">{t('landing.final.body')}</p>
-                <CtaGroup
-                  slot="final"
-                  offers={offers}
-                  status={options.status}
-                  pendingId={pendingId}
-                  error={error}
-                  onPress={press}
-                />
+                <CtaGroup slot="final" {...cta} />
               </div>
             </div>
           </div>
