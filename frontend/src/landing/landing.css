@@ -247,7 +247,8 @@
   justify-self: start;
 }
 
-.lp-cards-4 .lp-card {
+.lp-cards-4 .lp-card,
+.lp-cards-3 .lp-card {
   align-content: start;
 }
 
@@ -464,6 +465,10 @@
 }
 
 @media (min-width: 64rem) {
+  .lp-cards-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .lp-cards-4 {
     grid-template-columns: repeat(4, 1fr);
   }

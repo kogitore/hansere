@@ -14,6 +14,7 @@ import './landing.css'
 const themeKey = 'hansere.landing.theme'
 const sourceHref = 'https://github.com/kogitore/hansere'
 const makerHref = 'https://kogitore.com'
+const makerAboutHref = 'https://kogitore.com/about'
 const problems = ['landing.problem.1', 'landing.problem.2', 'landing.problem.3', 'landing.problem.4'] as const
 const features = [
   {
@@ -70,6 +71,11 @@ const solutions = [
   { title: 'landing.solution.2.title', body: 'landing.solution.2.body' },
   { title: 'landing.solution.3.title', body: 'landing.solution.3.body' },
   { title: 'landing.solution.4.title', body: 'landing.solution.4.body' },
+] as const
+const scopeCards = [
+  { title: 'landing.scope.covers.title', body: 'landing.scope.covers.body' },
+  { title: 'landing.scope.erp.title', body: 'landing.scope.erp.body' },
+  { title: 'landing.scope.fit.title', body: 'landing.scope.fit.body' },
 ] as const
 const flowSteps = [
   { text: 'landing.flow.1', shot: 'submit', alt: 'landing.flow.submit.alt', caption: 'landing.flow.submit.caption' },
@@ -560,24 +566,46 @@ export function LandingPage() {
           </section>
         ) : null}
         {pageId === 'about' ? (
-          <section id="source" className="lp-section lp-band-raised">
-            <div className="lp-wrap">
-              <h1 className="lp-page-title">{t('landing.about.title')}</h1>
-              <div className="lp-cards lp-cards-2">
-                <article className="lp-card lp-stack">
-                  <h2 className="lp-card-title">{t('landing.source.title')}</h2>
-                  <p>{t('landing.source.body')}</p>
-                  <a className="lp-accent-link" href={sourceHref}>
-                    {t('landing.source.link')}
-                  </a>
-                </article>
-                <article className="lp-card lp-stack">
-                  <h2 className="lp-card-title">{t('landing.name.title')}</h2>
-                  <p>{t('landing.name.body')}</p>
-                </article>
+          <>
+            <section id="scope" className="lp-section lp-band-canvas">
+              <div className="lp-wrap">
+                <h1 className="lp-page-title">{t('landing.about.title')}</h1>
+                <p className="lp-lead">{t('landing.about.body')}</p>
+                <div className="lp-cards lp-cards-3">
+                  {scopeCards.map((card) => (
+                    <article key={card.title} className="lp-card lp-stack">
+                      <h2 className="lp-card-title">{t(card.title)}</h2>
+                      <p>{t(card.body)}</p>
+                    </article>
+                  ))}
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+            <section id="source" className="lp-section lp-band-raised">
+              <div className="lp-wrap">
+                <div className="lp-cards lp-cards-3">
+                  <article className="lp-card lp-stack">
+                    <h2 className="lp-card-title">{t('landing.maker.title')}</h2>
+                    <p>{t('landing.maker.body')}</p>
+                    <a className="lp-accent-link" href={makerAboutHref}>
+                      {t('landing.maker.link')}
+                    </a>
+                  </article>
+                  <article className="lp-card lp-stack">
+                    <h2 className="lp-card-title">{t('landing.source.title')}</h2>
+                    <p>{t('landing.source.body')}</p>
+                    <a className="lp-accent-link" href={sourceHref}>
+                      {t('landing.source.link')}
+                    </a>
+                  </article>
+                  <article className="lp-card lp-stack">
+                    <h2 className="lp-card-title">{t('landing.name.title')}</h2>
+                    <p>{t('landing.name.body')}</p>
+                  </article>
+                </div>
+              </div>
+            </section>
+          </>
         ) : null}
         <section className="lp-section lp-band-canvas">
           <div className="lp-wrap">
