@@ -11,7 +11,7 @@ In Taiwan's center–satellite system (中心廠／衛星廠), one buying plant 
 - A sent purchase order is only a requested date. Whether the supplier accepted it, and for which date, lives in a chat thread.
 - Partial and split shipments show up only when the goods are counted at the dock. Rejected quantities are tracked in a separate spreadsheet.
 - Lead times vary by supplier, so one planned lead time mis-states the next delivery. Buyers compensate by ordering earlier and holding more stock.
-- Supplier performance is a feeling, not a number.
+- Supplier performance is a feeling, not a number. When two suppliers quote the same SKU, their delivery dates and rejections are in different places, so the buyer can compare only the price.
 
 hansere puts each order and every answer to it on one record that both sides can see. Each supplier sees only its own orders. The buyer sees all of them and gets scorecards and reports from the accumulated history.
 

@@ -15,7 +15,6 @@ const themeKey = 'hansere.landing.theme'
 const sourceHref = 'https://github.com/kogitore/hansere'
 const makerHref = 'https://kogitore.com'
 const problems = ['landing.problem.1', 'landing.problem.2', 'landing.problem.3', 'landing.problem.4'] as const
-const steps = ['landing.flow.1', 'landing.flow.2', 'landing.flow.3', 'landing.flow.4', 'landing.flow.5', 'landing.flow.6'] as const
 const features = [
   {
     shot: 'orders',
@@ -66,10 +65,30 @@ const features = [
     caption: 'landing.features.reports.caption',
   },
 ] as const
+const solutions = [
+  { title: 'landing.solution.1.title', body: 'landing.solution.1.body' },
+  { title: 'landing.solution.2.title', body: 'landing.solution.2.body' },
+  { title: 'landing.solution.3.title', body: 'landing.solution.3.body' },
+  { title: 'landing.solution.4.title', body: 'landing.solution.4.body' },
+] as const
+const flowSteps = [
+  { text: 'landing.flow.1', shot: 'submit', alt: 'landing.flow.submit.alt', caption: 'landing.flow.submit.caption' },
+  { text: 'landing.flow.2', shot: 'promise', alt: 'landing.flow.promise.alt', caption: 'landing.flow.promise.caption' },
+  { text: 'landing.flow.3', shot: 'ship', alt: 'landing.flow.ship.alt', caption: 'landing.flow.ship.caption' },
+  { text: 'landing.flow.4', shot: 'receive', alt: 'landing.flow.receive.alt', caption: 'landing.flow.receive.caption' },
+  { text: 'landing.flow.5', shot: 'respond', alt: 'landing.flow.respond.alt', caption: 'landing.flow.respond.caption' },
+  {
+    text: 'landing.flow.6',
+    shot: 'scorecards',
+    alt: 'landing.features.scorecards.alt',
+    caption: 'landing.features.scorecards.caption',
+  },
+] as const
 
 type DemoAccount = components['schemas']['DemoAccount']
 type RoleName = 'core' | 'satellite'
 type Offer = { role: RoleName; account: string }
+type LandingShot = 'core' | 'satellite' | (typeof features)[number]['shot'] | (typeof flowSteps)[number]['shot']
 type OptionsState =
   | { status: 'loading' }
   | { status: 'unavailable' }
@@ -106,11 +125,7 @@ function readOffers(data: unknown): Offer[] {
   return offers
 }
 
-function shotSrc(kind: 'core' | 'satellite', locale: Locale): string {
-  return `/landing/${kind}-${locale}.webp`
-}
-
-function featureShotSrc(shot: (typeof features)[number]['shot'], locale: Locale): string {
+function shotSrc(shot: LandingShot, locale: Locale): string {
   return `/landing/${shot}-${locale}.webp`
 }
 
@@ -143,6 +158,15 @@ function titleKey(id: string) {
   if (id === 'flow') return 'landing.page.flow.title' as const
   if (id === 'about') return 'landing.page.about.title' as const
   return 'landing.meta.title' as const
+}
+
+function ShotFigure({ src, alt, caption }: { src: string; alt: string; caption: string }) {
+  return (
+    <figure className="lp-shot">
+      <img src={src} alt={alt} width={1440} height={900} loading="lazy" decoding="async" />
+      <figcaption>{caption}</figcaption>
+    </figure>
+  )
 }
 
 function DemoButton({
@@ -406,6 +430,37 @@ export function LandingPage() {
                 </ul>
               </div>
             </section>
+            <section id="solution" className="lp-section lp-band-canvas">
+              <div className="lp-wrap">
+                <h2>{t('landing.solution.title')}</h2>
+                <ul className="lp-cards lp-cards-4">
+                  {solutions.map((item) => (
+                    <li key={item.title} className="lp-card lp-stack">
+                      <h3 className="lp-card-title">{t(item.title)}</h3>
+                      <p>{t(item.body)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+            <section id="preview" className="lp-section lp-band-raised">
+              <div className="lp-wrap">
+                <div className="lp-split">
+                  <div className="lp-stack">
+                    <h2>{t('landing.preview.title')}</h2>
+                    <p className="lp-lead">{t('landing.preview.body')}</p>
+                    <Link className="lp-btn lp-btn-secondary" to="/product/">
+                      {t('landing.preview.link')}
+                    </Link>
+                  </div>
+                  <ShotFigure
+                    src={shotSrc('orders', locale)}
+                    alt={t('landing.features.orders.alt')}
+                    caption={t('landing.features.orders.caption')}
+                  />
+                </div>
+              </div>
+            </section>
           </>
         ) : null}
         {pageId === 'product' ? (
@@ -415,28 +470,16 @@ export function LandingPage() {
                 <h1 className="lp-page-title">{t('landing.product.title')}</h1>
                 <p className="lp-lead">{t('landing.product.body')}</p>
                 <div className="lp-shots">
-                  <figure className="lp-shot">
-                    <img
-                      src={shotSrc('core', locale)}
-                      alt={t('landing.product.coreAlt')}
-                      width={1440}
-                      height={900}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <figcaption>{t('landing.product.coreCaption')}</figcaption>
-                  </figure>
-                  <figure className="lp-shot">
-                    <img
-                      src={shotSrc('satellite', locale)}
-                      alt={t('landing.product.satelliteAlt')}
-                      width={1440}
-                      height={900}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <figcaption>{t('landing.product.satelliteCaption')}</figcaption>
-                  </figure>
+                  <ShotFigure
+                    src={shotSrc('core', locale)}
+                    alt={t('landing.product.coreAlt')}
+                    caption={t('landing.product.coreCaption')}
+                  />
+                  <ShotFigure
+                    src={shotSrc('satellite', locale)}
+                    alt={t('landing.product.satelliteAlt')}
+                    caption={t('landing.product.satelliteCaption')}
+                  />
                 </div>
               </div>
             </section>
@@ -456,17 +499,11 @@ export function LandingPage() {
                           ))}
                         </ul>
                       </div>
-                      <figure className="lp-shot">
-                        <img
-                          src={featureShotSrc(feature.shot, locale)}
-                          alt={t(feature.alt)}
-                          width={1440}
-                          height={900}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                        <figcaption>{t(feature.caption)}</figcaption>
-                      </figure>
+                      <ShotFigure
+                        src={shotSrc(feature.shot, locale)}
+                        alt={t(feature.alt)}
+                        caption={t(feature.caption)}
+                      />
                     </article>
                   ))}
                 </div>
@@ -503,14 +540,22 @@ export function LandingPage() {
         {pageId === 'flow' ? (
           <section id="flow" className="lp-section lp-band-raised">
             <div className="lp-wrap">
-              <div className="lp-narrow">
-                <h1 className="lp-page-title">{t('landing.flow.title')}</h1>
-                <ol className="lp-flow">
-                  {steps.map((key) => (
-                    <li key={key}>{t(key)}</li>
-                  ))}
-                </ol>
-              </div>
+              <h1 className="lp-page-title">{t('landing.flow.title')}</h1>
+              <p className="lp-lead">{t('landing.flow.body')}</p>
+              <ol className="lp-flow">
+                {flowSteps.map((step) => (
+                  <li key={step.text}>
+                    <div className="lp-split">
+                      <p className="lp-lead">{t(step.text)}</p>
+                      <ShotFigure
+                        src={shotSrc(step.shot, locale)}
+                        alt={t(step.alt)}
+                        caption={t(step.caption)}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </section>
         ) : null}
@@ -538,8 +583,8 @@ export function LandingPage() {
           <div className="lp-wrap">
             <div className="lp-final">
               <div className="lp-narrow lp-stack">
-                <h2>{t('landing.final.title')}</h2>
-                <p className="lp-lead">{t('landing.final.body')}</p>
+                <h2>{t(signedIn ? 'landing.final.signedInTitle' : 'landing.final.title')}</h2>
+                <p className="lp-lead">{t(signedIn ? 'landing.final.signedInBody' : 'landing.final.body')}</p>
                 <CtaGroup slot="final" {...cta} />
               </div>
             </div>
