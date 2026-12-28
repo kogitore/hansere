@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Security
 from sqlalchemy.orm import Session
+from starlette.requests import ClientDisconnect
 
 from app.api.params import Limit, Offset
 from app.api.responses import ERROR_401, ERROR_403, ERROR_404, ERROR_409, ERROR_422
@@ -47,6 +48,71 @@ def refuse_demo_guest(token: str | None) -> None:
         raise ForbiddenError("Demo accounts cannot change keys")
 
 
+def _larger_public_key_buffer(buf: bytearray, filled: int, needed: int) -> bytearray:
+    grown = bytearray(min(MAX_BODY_BYTES, max(needed, len(buf) * 2)))
+    target = memoryview(grown)
+    source = memoryview(buf)
+    target[:filled] = source[:filled]
+    del target
+    del source
+    return grown
+
+
+def _text_from_public_key_buffer(buf: bytearray, filled: int) -> str:
+    view = memoryview(buf)
+    start = 3 if filled >= 3 and view[:3] == b"\xef\xbb\xbf" else 0
+    text = ""
+    try:
+        while start < filled:
+            end = min(filled, start + 4096)
+            while end < filled and (view[end] & 0xC0) == 0x80:
+                end += 1
+            piece = str(view[start:end], "utf-8")
+            text += piece
+            del piece
+            start = end
+    except UnicodeDecodeError:
+        raise DomainError(422, "invalid_public_key", "The request is invalid") from None
+    finally:
+        del view
+    return text
+
+
+async def _public_key_text(request: Request) -> str:
+    buf: bytearray | None = None
+    filled = 0
+    receive = request.receive
+    while True:
+        message = await receive()
+        if message["type"] == "http.disconnect":
+            del message
+            raise ClientDisconnect()
+        chunk = message.get("body", b"")
+        more = bool(message.get("more_body", False))
+        del message
+        if chunk:
+            needed = filled + len(chunk)
+            if needed > MAX_BODY_BYTES:
+                del chunk
+                raise DomainError(422, "invalid_public_key", "The public key is too large")
+            if buf is None:
+                buf = bytearray(min(MAX_BODY_BYTES, max(4096, needed)))
+            elif needed > len(buf):
+                buf = _larger_public_key_buffer(buf, filled, needed)
+            window = memoryview(buf)
+            window[filled:needed] = chunk
+            del window
+            filled = needed
+        del chunk
+        if not more:
+            break
+    if buf is None:
+        return ""
+    text = _text_from_public_key_buffer(buf, filled)
+    del buf
+    return text
+
+
 @router.get(
     "/{supplier_id}/public-keys",
     operation_id="list_supplier_public_keys",
@@ -80,22 +146,8 @@ async def create_supplier_public_key_route(
 ) -> SupplierPublicKey:
     refuse_demo_guest(token)
     require_visible_supplier(session, user, supplier_id)
-    raw = bytearray(MAX_BODY_BYTES)
-    view = memoryview(raw)
-    filled = 0
-    async for chunk in request.stream():
-        end = filled + len(chunk)
-        if end > MAX_BODY_BYTES:
-            raise DomainError(422, "invalid_public_key", "The public key is too large")
-        view[filled:end] = chunk
-        filled = end
-    body = bytes(view[:filled])
     try:
-        if body.startswith(b"\xef\xbb\xbf"):
-            decoded = body.decode("utf-8-sig")
-        else:
-            decoded = body.decode("utf-8")
-        payload = json.loads(decoded, object_pairs_hook=json_pairs)
+        payload = json.loads(await _public_key_text(request), object_pairs_hook=json_pairs)
     except _DECODE_ERRORS:
         raise DomainError(422, "invalid_public_key", "The request is invalid") from None
     if text_too_large(payload):
