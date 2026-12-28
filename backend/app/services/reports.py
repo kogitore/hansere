@@ -24,6 +24,7 @@ from app.schemas import (
     SpendRow,
 )
 from app.scoring.constants import WINDOW_DAYS
+from app.services.as_of import check_as_of
 from app.services.scorecards import ranked_scorecards
 from app.services.scoring_load import (
     AcceptedSpend,
@@ -241,9 +242,8 @@ def report_spend(
 
 
 def _as_of(as_of: date | None) -> date:
-    if as_of is None:
-        return datetime.now(_TAIPEI).date()
-    return as_of
+    day = datetime.now(_TAIPEI).date() if as_of is None else as_of
+    return check_as_of(day)
 
 
 def _window_start(day: date) -> date:

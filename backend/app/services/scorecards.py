@@ -11,6 +11,7 @@ from app.schemas import Page, Scorecard, ScorecardDimension
 from app.scoring import score
 from app.scoring.types import DimensionScore, SupplierScore
 from app.services.access import is_satellite
+from app.services.as_of import check_as_of
 from app.services.filters import choice_check, flag_check, restrict
 from app.services.pagination import page, paginate_sequence
 from app.services.scoring_load import load_score_request
@@ -80,7 +81,7 @@ def _actor(user: object) -> tables.User:
 
 
 def _score(session: Session, as_of: date | None) -> tuple[SupplierScore, ...]:
-    day = datetime.now(_TAIPEI).date() if as_of is None else as_of
+    day = check_as_of(datetime.now(_TAIPEI).date() if as_of is None else as_of)
     return score(load_score_request(session, day))
 
 

@@ -15,6 +15,7 @@ from app.schemas import (
     SupplierComparison,
     SupplierComparisonRow,
 )
+from app.services.as_of import check_as_of
 from app.services.lead_times import resolve_lead_time
 from app.services.scorecards import _score, _scorecard
 
@@ -92,9 +93,8 @@ def compare_product_suppliers(
 
 
 def _as_of(as_of: date | None) -> date:
-    if as_of is None:
-        return datetime.now(_TAIPEI).date()
-    return as_of
+    day = datetime.now(_TAIPEI).date() if as_of is None else as_of
+    return check_as_of(day)
 
 
 def _approvals(session: Session, product_id: int) -> list[tables.ApprovedSupplier]:

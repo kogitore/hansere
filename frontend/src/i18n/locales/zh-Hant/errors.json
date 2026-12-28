@@ -30,6 +30,7 @@
   "errors.inactive_supplier": "這個供應商已停止往來",
   "errors.inactive_warehouse": "這個倉庫已停用",
   "errors.inactive_product": "這個產品已停用",
+  "errors.invalid_as_of": "請選擇 1900-01-01 到 2999-12-31 之間的日期",
   "errors.invalid_certificate_dates": "發證日必須早於或等於到期日",
   "errors.invalid_delivered_date": "交貨日期不能晚於今天或早於下單日",
   "errors.invalid_expires_at": "到期日必須在未來",

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
@@ -10,16 +11,12 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import tables
-from app.models.enums import LeadTimeSource, PurchaseOrderStatus
+from app.models.enums import PurchaseOrderStatus
 from app.scoring import LineRecord, ReceiptRecord, ScoreRequest, SupplierRecord
 from app.scoring.constants import WINDOW_DAYS
+from app.services.delivery_rules import line_due, order_lead
 
 _TAIPEI = ZoneInfo("Asia/Taipei")
-_RANK = {
-    LeadTimeSource.SUPPLIER_DEFAULT: 0,
-    LeadTimeSource.ITEM: 1,
-    LeadTimeSource.ITEM_METHOD: 2,
-}
 _OPEN = (PurchaseOrderStatus.SUBMITTED, PurchaseOrderStatus.PARTIALLY_RECEIVED)
 
 
@@ -377,7 +374,7 @@ def _open_spend(session: Session, end: date) -> list[OpenSpendLine]:
         )
         .join(supplier, supplier.id == po.supplier_id)
         .join(line, line.purchase_order_id == po.id)
-        .where(po.status.in_(_OPEN), po.submitted_at.is_not(None))
+        .where(po.status.in_(_OPEN))
         .order_by(po.id, line.line_no)
     ).all()
     accepted: dict[int, int] = defaultdict(int)
@@ -392,7 +389,6 @@ def _open_spend(session: Session, end: date) -> list[OpenSpendLine]:
         .join(po, po.id == gr.purchase_order_id)
         .where(
             po.status.in_(_OPEN),
-            po.submitted_at.is_not(None),
             gr.received_at < end_at,
         )
         .order_by(gr.id, item.id)
@@ -628,16 +624,15 @@ def _dated(
     dated: list[tuple[_Header, dict[int, date]]] = []
     for header in headers:
         order_lines = lines.get(header.id, [])
-        lead_days = _lead_days(
-            header.supplier_id,
+        lead_days = order_lead(
             header.default_lead,
             header.method_id,
-            order_lines,
-            lead_index,
-        )
+            [line.product_id for line in order_lines],
+            _lead_lookup(header.supplier_id, lead_index),
+        )[0]
         transit_max = None if header.method_id not in transit else transit[header.method_id][1]
         dues = {
-            line.id: _due(
+            line.id: line_due(
                 line.promised,
                 header.status,
                 header.order_date,
@@ -768,68 +763,14 @@ def _submitted_day(header: _Header) -> date | None:
     return _taipei_date(header.submitted_at)
 
 
-def _lead_days(
+def _lead_lookup(
     supplier_id: int,
-    default_days: int,
-    method_id: int | None,
-    lines: list[_Line],
     lead_index: dict[tuple[int, int, int | None], int],
-) -> int:
-    if not lines:
-        return default_days
-    chosen = _resolve(supplier_id, lines[0].product_id, method_id, default_days, lead_index)
-    for line in lines[1:]:
-        resolved = _resolve(supplier_id, line.product_id, method_id, default_days, lead_index)
-        if (resolved[0], _RANK[resolved[1]]) > (chosen[0], _RANK[chosen[1]]):
-            chosen = resolved
-    return chosen[0]
+) -> Callable[[int, int | None], int | None]:
+    def days(product_id: int, method_id: int | None) -> int | None:
+        return lead_index.get((supplier_id, product_id, method_id))
 
-
-def _resolve(
-    supplier_id: int,
-    product_id: int,
-    method_id: int | None,
-    default_days: int,
-    lead_index: dict[tuple[int, int, int | None], int],
-) -> tuple[int, LeadTimeSource]:
-    if method_id is not None:
-        specific = lead_index.get((supplier_id, product_id, method_id))
-        if specific is not None:
-            return specific, LeadTimeSource.ITEM_METHOD
-    item = lead_index.get((supplier_id, product_id, None))
-    if item is not None:
-        return item, LeadTimeSource.ITEM
-    return default_days, LeadTimeSource.SUPPLIER_DEFAULT
-
-
-def _due(
-    promised: date | None,
-    status: PurchaseOrderStatus,
-    order_date: date,
-    eta_latest: date | None,
-    lead_days: int,
-    transit_max: int | None,
-) -> date:
-    if promised is not None:
-        return promised
-    eta = _committed_latest(status, order_date, eta_latest, lead_days, transit_max)
-    if eta is not None:
-        return eta
-    return order_date + timedelta(days=lead_days)
-
-
-def _committed_latest(
-    status: PurchaseOrderStatus,
-    order_date: date,
-    eta_latest: date | None,
-    lead_days: int,
-    transit_max: int | None,
-) -> date | None:
-    if status != PurchaseOrderStatus.DRAFT:
-        return eta_latest
-    if transit_max is None:
-        return None
-    return order_date + timedelta(days=lead_days + transit_max)
+    return days
 
 
 def _bounds(start: date, end: date) -> tuple[datetime, datetime]:

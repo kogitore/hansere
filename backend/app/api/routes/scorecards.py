@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.params import Flag, Ids, Limit, Offset
-from app.api.responses import ERROR_401, ERROR_403, ERROR_404
+from app.api.responses import ERROR_401, ERROR_403, ERROR_404, ERROR_422
 from app.auth import current_user, require_core
 from app.db import get_session
 from app.schemas import Page, Scorecard
@@ -18,7 +18,7 @@ router = APIRouter(prefix="/scorecards", tags=["scorecards"])
     "",
     operation_id="list_scorecards",
     response_model=Page[Scorecard],
-    responses={**ERROR_401, **ERROR_403},
+    responses={**ERROR_401, **ERROR_403, **ERROR_422},
 )
 def list_scorecards(
     user: Annotated[object, Depends(require_core)],
@@ -44,7 +44,7 @@ def list_scorecards(
     "/{supplier_id}",
     operation_id="get_scorecard",
     response_model=Scorecard,
-    responses={**ERROR_401, **ERROR_404},
+    responses={**ERROR_401, **ERROR_404, **ERROR_422},
 )
 def get_scorecard(
     supplier_id: int,

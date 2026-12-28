@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -9,6 +9,7 @@ from app import schemas
 from app.errors import NotFoundError
 from app.models import tables
 from app.models.enums import PurchaseOrderStatus, ShipmentStatus
+from app.services.delivery_rules import committed_latest, computed_window, po_base_date
 from app.services.eta import line_current_eta, order_current_eta
 from app.services.lead_times import effective_lead_time, resolve_lead_time
 from app.services.scheduling import suggest_schedule
@@ -159,19 +160,18 @@ def _promise_status(po: tables.PurchaseOrder) -> schemas.PromiseStatus:
 
 
 def _po_base_date(po: tables.PurchaseOrder) -> date:
-    if po.status == PurchaseOrderStatus.DRAFT or po.submitted_at is None:
-        return po.order_date
-    return _taipei_date(po.submitted_at)
+    return po_base_date(po.status, po.submitted_at, po.order_date)
 
 
 def computed_po_eta(po: tables.PurchaseOrder) -> tuple[date | None, date | None]:
     method = po.shipping_method
     if method is None:
-        return None, None
-    ready = _po_base_date(po) + timedelta(days=effective_lead_time(po).days)
-    return (
-        ready + timedelta(days=method.transit_days_min),
-        ready + timedelta(days=method.transit_days_max),
+        return computed_window(po.order_date, 0, None, None)
+    return computed_window(
+        _po_base_date(po),
+        effective_lead_time(po).days,
+        method.transit_days_min,
+        method.transit_days_max,
     )
 
 
@@ -182,9 +182,18 @@ def assign_po_eta(po: tables.PurchaseOrder) -> None:
 
 
 def committed_eta_latest(po: tables.PurchaseOrder) -> date | None:
-    if po.status == PurchaseOrderStatus.DRAFT:
-        return computed_po_eta(po)[1]
-    return po.eta_latest_date
+    if po.status != PurchaseOrderStatus.DRAFT:
+        return committed_latest(po.status, po.order_date, po.eta_latest_date, 0, None)
+    method = po.shipping_method
+    transit_max = None if method is None else method.transit_days_max
+    lead_days = 0 if method is None else effective_lead_time(po).days
+    return committed_latest(
+        po.status,
+        po.order_date,
+        po.eta_latest_date,
+        lead_days,
+        transit_max,
+    )
 
 
 def shipment_eta_dates(shipped_date: date, method: tables.ShippingMethod) -> tuple[date, date]:
@@ -192,12 +201,6 @@ def shipment_eta_dates(shipped_date: date, method: tables.ShippingMethod) -> tup
         shipped_date + timedelta(days=method.transit_days_min),
         shipped_date + timedelta(days=method.transit_days_max),
     )
-
-
-def _taipei_date(moment: datetime) -> date:
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=UTC)
-    return moment.astimezone(_TAIPEI).date()
 
 
 def _eta_dates(po: tables.PurchaseOrder) -> tuple[date | None, date | None]:

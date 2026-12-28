@@ -25,7 +25,7 @@ router = APIRouter(prefix="/reports", tags=["reports"])
     "/supplier-ranking",
     operation_id="report_supplier_ranking",
     response_model=list[Scorecard],
-    responses={**ERROR_401, **ERROR_403},
+    responses={**ERROR_401, **ERROR_403, **ERROR_422},
 )
 def report_supplier_ranking(
     user: Annotated[object, Depends(require_core)],
@@ -54,7 +54,7 @@ def report_on_time_trend(
     "/lead-time-distribution",
     operation_id="report_lead_time_distribution",
     response_model=LeadTimeDistribution,
-    responses={**ERROR_401, **ERROR_403},
+    responses={**ERROR_401, **ERROR_403, **ERROR_422},
 )
 def report_lead_time_distribution(
     user: Annotated[object, Depends(require_core)],
@@ -68,7 +68,7 @@ def report_lead_time_distribution(
     "/open-po-aging",
     operation_id="report_open_po_aging",
     response_model=OpenPoAging,
-    responses={**ERROR_401, **ERROR_403},
+    responses={**ERROR_401, **ERROR_403, **ERROR_422},
 )
 def report_open_po_aging(
     user: Annotated[object, Depends(require_core)],

@@ -1,7 +1,8 @@
-from datetime import date, timedelta
+from datetime import date
 
 from app.models import tables
 from app.models.enums import EtaSource, PurchaseOrderStatus, ShipmentStatus
+from app.services.delivery_rules import line_due
 from app.services.lead_times import effective_lead_time
 
 
@@ -71,10 +72,23 @@ def order_current_eta(
 
 def line_due_date(po: tables.PurchaseOrder, line: tables.PurchaseOrderLine) -> date:
     if line.promised_date is not None:
-        return line.promised_date
-    from app.services.presenters import committed_eta_latest
-
-    eta = committed_eta_latest(po)
-    if eta is not None:
-        return eta
-    return po.order_date + timedelta(days=effective_lead_time(po).days)
+        return line_due(line.promised_date, po.status, po.order_date, None, 0, None)
+    if po.status != PurchaseOrderStatus.DRAFT:
+        return line_due(
+            None,
+            po.status,
+            po.order_date,
+            po.eta_latest_date,
+            0 if po.eta_latest_date is not None else effective_lead_time(po).days,
+            None,
+        )
+    method = po.shipping_method
+    transit_max = None if method is None else method.transit_days_max
+    return line_due(
+        None,
+        po.status,
+        po.order_date,
+        po.eta_latest_date,
+        effective_lead_time(po).days,
+        transit_max,
+    )

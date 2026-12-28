@@ -9,13 +9,8 @@ from app.errors import ConflictError, NotFoundError
 from app.models import tables
 from app.models.enums import LeadTimeSource
 from app.services.access import scoped_supplier_id
+from app.services.delivery_rules import item_lead, order_lead
 from app.services.transactions import write_transaction
-
-_RANK = {
-    LeadTimeSource.SUPPLIER_DEFAULT: 0,
-    LeadTimeSource.ITEM: 1,
-    LeadTimeSource.ITEM_METHOD: 2,
-}
 
 
 @dataclass(frozen=True)
@@ -24,32 +19,42 @@ class LeadTime:
     source: LeadTimeSource
 
 
+def _lead_lookup(supplier: tables.Supplier):
+    found: dict[tuple[int, int | None], int] = {}
+    for row in supplier.lead_times:
+        key = (row.product_id, row.shipping_method_id)
+        if key not in found:
+            found[key] = row.lead_time_days
+
+    def days(product_id: int, method_id: int | None) -> int | None:
+        return found.get((product_id, method_id))
+
+    return days
+
+
 def resolve_lead_time(
     supplier: tables.Supplier,
     product_id: int,
     shipping_method_id: int | None,
 ) -> LeadTime:
-    rows = supplier.lead_times
-    if shipping_method_id is not None:
-        for row in rows:
-            if row.product_id == product_id and row.shipping_method_id == shipping_method_id:
-                return LeadTime(days=row.lead_time_days, source=LeadTimeSource.ITEM_METHOD)
-    for row in rows:
-        if row.product_id == product_id and row.shipping_method_id is None:
-            return LeadTime(days=row.lead_time_days, source=LeadTimeSource.ITEM)
-    return LeadTime(days=supplier.lead_time_days, source=LeadTimeSource.SUPPLIER_DEFAULT)
+    days, source = item_lead(
+        supplier.lead_time_days,
+        product_id,
+        shipping_method_id,
+        _lead_lookup(supplier),
+    )
+    return LeadTime(days=days, source=source)
 
 
 def effective_lead_time(po: tables.PurchaseOrder) -> LeadTime:
     supplier = po.supplier
-    if not po.lines:
-        return LeadTime(days=supplier.lead_time_days, source=LeadTimeSource.SUPPLIER_DEFAULT)
-    chosen = resolve_lead_time(supplier, po.lines[0].product_id, po.shipping_method_id)
-    for line in po.lines[1:]:
-        resolved = resolve_lead_time(supplier, line.product_id, po.shipping_method_id)
-        if (resolved.days, _RANK[resolved.source]) > (chosen.days, _RANK[chosen.source]):
-            chosen = resolved
-    return chosen
+    days, source = order_lead(
+        supplier.lead_time_days,
+        po.shipping_method_id,
+        [line.product_id for line in po.lines],
+        _lead_lookup(supplier),
+    )
+    return LeadTime(days=days, source=source)
 
 
 def upsert_stored_lead_time(
