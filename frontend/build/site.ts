@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
+import pages from '../src/landing/pages.json' with { type: 'json' }
 
 const defaultOrigin = 'https://hansere.kogs.si'
 const sourceHref = 'https://github.com/kogitore/hansere'
@@ -32,15 +33,16 @@ function escapeHtml(value: string): string {
     .replaceAll('"', '&quot;')
 }
 
-function head(site: string, copy: Copy): string {
-  const title = escapeHtml(copy['landing.meta.title'] ?? '')
-  const description = escapeHtml(copy['landing.meta.description'] ?? '')
+function head(site: string, copy: Copy, id = 'home', path = '/'): string {
+  const prefix = id === 'home' ? 'landing.meta' : `landing.page.${id}`
+  const title = escapeHtml(copy[`${prefix}.title`] ?? '')
+  const description = escapeHtml(copy[`${prefix}.description`] ?? '')
   return [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
-    `<link rel="canonical" href="${site}/" />`,
+    `<link rel="canonical" href="${site}${path}" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:url" content="${site}/" />`,
+    `<meta property="og:url" content="${site}${path}" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:image" content="${site}/og.png" />`,
@@ -50,8 +52,17 @@ function head(site: string, copy: Copy): string {
   ].join('')
 }
 
-function noscriptBlock(copy: Copy, heading: 'h1' | 'h2', lang?: string): string {
+function noscriptBlock(copy: Copy, heading: 'h1' | 'h2', lang?: string, id = 'home'): string {
   const langAttr = lang === undefined ? '' : ` lang="${lang}"`
+  if (id !== 'home') {
+    const title = escapeHtml(copy[`landing.page.${id}.title`] ?? '')
+    const description = escapeHtml(copy[`landing.page.${id}.description`] ?? '')
+    const links = pages.map((page) => {
+      const label = escapeHtml(copy[page.id === 'home' ? 'landing.brand' : `landing.nav.${page.id}`] ?? '')
+      return `<p><a href="${page.path}">${label}</a></p>`
+    }).join('')
+    return `<div${langAttr}><${heading}>${title}</${heading}><p>${description}</p><nav aria-label="${escapeHtml(copy['landing.nav.label'] ?? '')}">${links}</nav></div>`
+  }
   const title = escapeHtml(copy['landing.hero.title'] ?? '')
   const tagline = escapeHtml(copy['landing.hero.tagline'] ?? '')
   const note = escapeHtml(copy['landing.demoNote'] ?? '')
@@ -83,18 +94,35 @@ export function sitePlugin(): Plugin {
       const block = `<noscript>${noscriptBlock(en, 'h1')}${noscriptBlock(zh, 'h2', 'zh-Hant')}</noscript>`
       return withHead.replace('<div id="root">', `${block}<div id="root">`)
     },
-    generateBundle() {
-      const site = siteOrigin()
-      this.emitFile({
-        type: 'asset',
-        fileName: 'robots.txt',
-        source: `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${site}/sitemap.xml\n`,
-      })
-      this.emitFile({
-        type: 'asset',
-        fileName: 'sitemap.xml',
-        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${site}/</loc></url>\n</urlset>\n`,
-      })
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const site = siteOrigin()
+        const index = bundle['index.html']
+        if (index?.type !== 'asset' || typeof index.source !== 'string') {
+          throw new Error('Missing built index.html for public pages')
+        }
+        const stripped = stripGenerated(index.source)
+        for (const { id, path } of pages.filter((page) => page.id !== 'home')) {
+          const withHead = stripped.replace('</head>', `${head(site, en, id, path)}</head>`)
+          const block = `<noscript>${noscriptBlock(en, 'h1', undefined, id)}${noscriptBlock(zh, 'h2', 'zh-Hant', id)}</noscript>`
+          this.emitFile({
+            type: 'asset',
+            fileName: `${path.slice(1)}index.html`,
+            source: withHead.replace('<div id="root">', `${block}<div id="root">`),
+          })
+        }
+        this.emitFile({
+          type: 'asset',
+          fileName: 'robots.txt',
+          source: `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${site}/sitemap.xml\n`,
+        })
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(({ path }) => `<url><loc>${site}${path}</loc></url>\n`).join('')}</urlset>\n`,
+        })
+      },
     },
   }
 }

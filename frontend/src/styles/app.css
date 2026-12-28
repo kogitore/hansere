@@ -1230,6 +1230,12 @@ td .reserve-cell {
   white-space: nowrap;
 }
 
+.purchase-order-schedule-badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .badge-draft,
 .badge-opening,
 .badge-inactive,

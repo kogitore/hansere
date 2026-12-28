@@ -362,7 +362,7 @@ export function PurchaseOrderDetailPage() {
             <div>
               <dt>{t('po.detail.schedule')}</dt>
               <dd>
-                <span className={scheduleBadgeClass[order.schedule_status]}>
+                <span className={`purchase-order-schedule-badge ${scheduleBadgeClass[order.schedule_status]}`}>
                   {order.schedule_days_late === null
                     ? t(scheduleStatusKey[order.schedule_status])
                     : t(scheduleStatusKey[order.schedule_status], { days: order.schedule_days_late })}
