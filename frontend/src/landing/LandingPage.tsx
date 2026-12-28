@@ -153,12 +153,6 @@ function navKey(id: string) {
   return null
 }
 
-function keepShownPage(event: MouseEvent<HTMLAnchorElement>) {
-  if (event.button !== 0) return
-  if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
-  event.preventDefault()
-}
-
 function titleKey(id: string) {
   if (id === 'product') return 'landing.page.product.title' as const
   if (id === 'flow') return 'landing.page.flow.title' as const
@@ -256,7 +250,7 @@ export function LandingPage() {
   const pageId = pageIdOf(useMatches())
   const navId = useId()
   const lock = useRef(false)
-  const skipScroll = useRef(true)
+  const previousPath = useRef(pathname)
   const [theme, setTheme] = useState(readTheme)
   const [menuOpen, setMenuOpen] = useState(false)
   const [options, setOptions] = useState<OptionsState>({ status: 'loading' })
@@ -278,10 +272,8 @@ export function LandingPage() {
   }, [pageId, locale, t])
 
   useEffect(() => {
-    if (skipScroll.current) {
-      skipScroll.current = false
-      return
-    }
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
     window.scrollTo(0, 0)
   }, [pathname])
 
@@ -313,6 +305,13 @@ export function LandingPage() {
       controller.abort()
     }
   }, [user])
+
+  function keepShownPage(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0) return
+    if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
+    event.preventDefault()
+    setMenuOpen(false)
+  }
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark'
